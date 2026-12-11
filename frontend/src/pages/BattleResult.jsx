@@ -36,7 +36,7 @@ function BattleResult (){
   
 
   useEffect(() => {
-    if (!score || !client_id) return;
+    if (!client_id) return;
 
     const initialLeaderboard = players || [
       { name: 'Just Donatello', score: 100 },

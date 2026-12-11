@@ -99,8 +99,8 @@ function LiveBattle (){
         console.log("Console Log in GBR:", rankOne);
         updateConsistency((beststreak / flashcards.length) * 100);
         navigate("/battleresult", { state: {
-            score: 85,
-            totalQuestions: 10,
+            score: score,
+            totalQuestions: flashcards.length,
             client_id: user_id,
             players: rankItems.map(({ name, score }) => ({ name, score })),
             studyset_id: livebattle_id,
@@ -131,7 +131,10 @@ function LiveBattle (){
         setMessage('');
 
         // IF THE ANSWER IS CORRECT
-        if (flashcards[currentQuestionIndex]?.answer === message.trim()) {
+        if (
+            flashcards[currentQuestionIndex]?.answer?.trim().toLowerCase() ===
+            message.trim().toLowerCase()
+        ) {
         const newScore = score + 10;
         console.log(newScore)
         setScore(newScore);
