@@ -23,6 +23,8 @@ function LiveBattle (){
     const title = getStudysetTitle(livebattle_id);
     const flashcards = getCards(livebattle_id);
     const [rankItems, setRankItems] = useState([]);
+    const rankItemsRef = useRef([]);
+    rankItemsRef.current = rankItems; // always holds the latest leaderboard
     const [message, setMessage] = useState('');
     const [isTimeUp, setIsTimeUp] = useState(false);
     const [isQuizFinished, setIsQuizFinished] = useState(false);
@@ -96,15 +98,16 @@ function LiveBattle (){
 
     // TO BATTLERESULT
     const goBattleResult = async () => {
-        console.log("Console Log in GBR:", rankOne);
         updateConsistency((beststreak / flashcards.length) * 100);
+        // Decide the winner from the FINAL scores, not from who joined first
+        const finalRanking = [...rankItemsRef.current].sort((a, b) => b.score - a.score);
         navigate("/battleresult", { state: {
             score: score,
             totalQuestions: flashcards.length,
             client_id: user_id,
-            players: rankItems.map(({ name, score }) => ({ name, score })),
+            players: finalRanking.map(({ name, score }) => ({ name, score })),
             studyset_id: livebattle_id,
-            rank1: rankOne
+            rank1: finalRanking[0]?.clientId ?? rankOne
           }
         });
     }

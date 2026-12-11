@@ -11,8 +11,6 @@ import SoloReview from './pages/SoloReview'
 import LiveBattle from './pages/LiveBattle'
 import BattleResult from './pages/BattleResult'
 import CreateFlashcard from './pages/CreateFlashcard'
-import Test from './pages/Test'
-
 
 function App() {
   const location = useLocation();
@@ -37,7 +35,6 @@ function App() {
 
   if (!showContent) return null; 
 
-  {console.log("From APP:", location.pathname)}
   return (
     <div>
       {!shouldHideSidebar && <Sidebar user_id={extractUserId(location.pathname)}/>} 
