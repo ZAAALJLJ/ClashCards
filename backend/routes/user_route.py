@@ -1,168 +1,123 @@
-from datetime import datetime
-from fastapi import APIRouter, HTTPException, Query
-from models.user import User
-from config.database import user_collection
-from schema.user_schemas import individual_user, list_user
 from bson import ObjectId
+from bson.errors import InvalidId
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from auth import get_current_user_id
+from config.database import user_collection
 
 user_router = APIRouter()
 
+
+def to_object_id(id: str) -> ObjectId:
+    try:
+        return ObjectId(id)
+    except (InvalidId, TypeError):
+        raise HTTPException(status_code=400, detail="Invalid ID format")
+
+
+def require_self(user_id: str, current_user: str) -> None:
+    if user_id != current_user:
+        raise HTTPException(status_code=403, detail="Not allowed")
+
+
+def get_user_or_404(user_id: str) -> dict:
+    user = user_collection.find_one({"_id": to_object_id(user_id)})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+
 @user_router.get("/users/{id}")
-async def get_user_winrate(id: str):
-    user = user_collection.find_one({"_id": ObjectId(id)})
-    wins = user.get("battle-stats", {}).get("wins", 0)
-    lose = user.get("battle-stats", {}).get("lose", 0)
-    right = user.get("battle-stats", {}).get("right", 0)
-    wrong = user.get("battle-stats", {}).get("wrong", 0)
-    finish = user.get("battle-stats", {}).get("finished_battle", 0)
-    unfinish = user.get("battle-stats", {}).get("unfinished_battle", 0)
-    average_time = user.get("battle-stats", {}).get("average_time", [])
-    consistency = user.get("battle-stats", {}).get("consistency", [])
+async def get_user_stats(id: str, current_user: str = Depends(get_current_user_id)):
+    require_self(id, current_user)
+    user = get_user_or_404(id)
+    stats = user.get("battle-stats", {})
+    average_time = stats.get("average_time", [])
+    consistency = stats.get("consistency", [])
+    return {
+        "wins": stats.get("wins", 0),
+        "lose": stats.get("lose", 0),
+        "right": stats.get("right", 0),
+        "wrong": stats.get("wrong", 0),
+        "finish": stats.get("finished_battle", 0),
+        "unfinish": stats.get("unfinished_battle", 0),
+        "avg": sum(average_time) / len(average_time) if average_time else 0,
+        "cons": sum(consistency) / len(consistency) if consistency else 0,
+    }
 
-    
-    if average_time:
-        avg = sum(average_time) / len(average_time)
-    else: avg = 0
-    
-    if consistency:
-        cons = sum(consistency) / len(consistency)
-    else: cons = 0
-    return {"wins": wins, "lose": lose, "right": right, "wrong": wrong, "finish": finish, "unfinish": unfinish, "avg": avg, "cons": cons}
 
+# Any logged-in user may look up a username (needed for leaderboards)
 @user_router.get("/users/{id}/username")
-async def ger_username(id: str):
-    try:
-        user = user_collection.find_one({"_id": ObjectId(id)})
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid ID format")
+async def get_username(id: str, current_user: str = Depends(get_current_user_id)):
+    return {"username": get_user_or_404(id).get("username")}
 
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
 
-    username = user.get("username")
-    return {"username": username}
-    
+# Email is private: only the owner can read it
 @user_router.get("/users/{id}/email")
-async def get_email(id: str):
-    try:
-        user = user_collection.find_one({"_id": ObjectId(id)})
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid ID format")
+async def get_email(id: str, current_user: str = Depends(get_current_user_id)):
+    require_self(id, current_user)
+    return {"email": get_user_or_404(id).get("email")}
 
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
 
-    username = user.get("email")
-    return {"email": username}
-    
-@user_router.get("/users/")
-async def get_users():
-    users = list_user(user_collection.find())
-    return users
+def _inc(user_id: str, current_user: str, field: str) -> dict:
+    require_self(user_id, current_user)
+    user_collection.update_one(
+        {"_id": to_object_id(user_id)}, {"$inc": {f"battle-stats.{field}": 1}}
+    )
+    return {"message": f"{field} updated"}
+
 
 @user_router.put("/users/{user_id}")
-async def update_card(user_id: str):
-    user_collection.update_one({"_id": ObjectId(user_id)}, {"$inc": {"battle-stats.wins": 1}})
-    return {"message": "Win added successfully"}
-    
+async def add_win(user_id: str, current_user: str = Depends(get_current_user_id)):
+    return _inc(user_id, current_user, "wins")
+
+
 @user_router.put("/users/{user_id}/lose")
-async def update_lose(user_id: str):
-    user_collection.update_one({"_id": ObjectId(user_id)}, {"$inc": {"battle-stats.lose": 1}})
-    
+async def add_lose(user_id: str, current_user: str = Depends(get_current_user_id)):
+    return _inc(user_id, current_user, "lose")
+
+
 @user_router.put("/users/{user_id}/right")
-async def update_card_right(user_id: str):
-    user_collection.update_one({"_id": ObjectId(user_id)}, {"$inc": {"battle-stats.right": 1}})
-   
+async def add_right(user_id: str, current_user: str = Depends(get_current_user_id)):
+    return _inc(user_id, current_user, "right")
+
+
 @user_router.put("/users/{user_id}/wrong")
-async def update_card_wrong(user_id: str):
-    user_collection.update_one({"_id": ObjectId(user_id)}, {"$inc": {"battle-stats.wrong": 1}})   
-   
+async def add_wrong(user_id: str, current_user: str = Depends(get_current_user_id)):
+    return _inc(user_id, current_user, "wrong")
+
+
 @user_router.put("/users/{user_id}/finished_battle")
-async def update_card_finished_battle(user_id: str):
-    user_collection.update_one({"_id": ObjectId(user_id)}, {"$inc": {"battle-stats.finished_battle": 1}})   
-   
+async def add_finished(user_id: str, current_user: str = Depends(get_current_user_id)):
+    return _inc(user_id, current_user, "finished_battle")
+
+
 @user_router.put("/users/{user_id}/unfinished_battle")
-async def update_card_unfinished_battle(user_id: str):
-    user_collection.update_one({"_id": ObjectId(user_id)}, {"$inc": {"battle-stats.unfinished_battle": 1}})   
+async def add_unfinished(user_id: str, current_user: str = Depends(get_current_user_id)):
+    return _inc(user_id, current_user, "unfinished_battle")
+
 
 @user_router.put("/users/{user_id}/average_time")
-async def add_time(user_id: str, time: int = Query(...)):
-    user_collection.find_one_and_update({"_id": ObjectId(user_id)}, {"$push": {"battle-stats.average_time": time}}, return_document=True)
-  
+async def add_time(
+    user_id: str,
+    time: int = Query(...),
+    current_user: str = Depends(get_current_user_id),
+):
+    require_self(user_id, current_user)
+    user_collection.update_one(
+        {"_id": to_object_id(user_id)}, {"$push": {"battle-stats.average_time": time}}
+    )
+    return {"message": "average_time updated"}
+
+
 @user_router.put("/users/{user_id}/consistency")
-async def add_correct(user_id: str, correct: float = Query(...)):
-    user_collection.find_one_and_update({"_id": ObjectId(user_id)}, {"$push": {"battle-stats.consistency": correct}}, return_document=True)
-  
-@user_router.get("/userss/")
-async def update_users():
-    for user in user_collection.find():
-        updated_count = 0
-
-
-        new_doc = {
-            "credentials": {
-            "username": user.get("username", ""),
-            "email": user.get("email", ""),
-            "title": user.get("title", ""),
-            "hashed_password": user.get("hashed_password", "")
-            },
-        
-            "battle-stats" : {
-                "wins": user.get("wins", 0),
-                "lose": user.get("lose", 0),
-                "right": user.get("right", 0),
-                "wrong": user.get("wrong", 0),
-                "finished_battle": user.get("finished_battle", 0),
-                "unfinished_batte": user.get("unfinished_batte", 0),
-                "average_time": user.get("average_time", []),
-                "consistency": user.get("consistency", []),
-            },
-            "created_at": user.get("created_at", datetime.utcnow())
-        }
-        
-        user_collection.update_one(
-            {"_id": user["_id"]},
-            {
-                "$set": new_doc,
-                "$unset": {
-                    "username": "",
-                    "email": "",
-                    "password": "",
-                    "hashed_password": "",
-                    "wins": "",
-                    "lose": "",
-                    "right": "",
-                    "wrong": "",
-                    "finished_battle": "",
-                    "unfinished_battle": "",
-                    "average_time": "",
-                    "consistency": ""
-                }
-            }
-        )
-        updated_count += 1
-        
-    return{"message": f"{updated_count} user(s) migrated successfully."}
-
-    #     if "right" not in user:
-    #         updates["right"] = 0
-    #     if "wrong" not in user:
-    #         updates["wrong"] = 0
-    #     if "finished_battle" not in user:
-    #         updates["finished_battle"] = 0
-    #     if "unfinished_battle" not in user:
-    #         updates["unfinished_battle"] = 0
-    #     if "average_time" not in user:
-    #         updates["average_time"] = []
-    #     if "email" not in user:
-    #         updates["email"] = "email@gmail.com"
-            
-    #     updates["created_at"] = datetime.utcnow().isoformat() + "Z"
-    #     if "password" in user:
-    #         updates["hashed_password"] = user["password"]
-    #         unset_fields["password"] = ''
-
-    #     if updates:
-    #         user_collection.update_one({"_id": user["_id"]}, {"$set": updates, "$unset": unset_fields})
-
-    # return {"status": "Users updated"}
+async def add_correct(
+    user_id: str,
+    correct: float = Query(...),
+    current_user: str = Depends(get_current_user_id),
+):
+    require_self(user_id, current_user)
+    user_collection.update_one(
+        {"_id": to_object_id(user_id)}, {"$push": {"battle-stats.consistency": correct}}
+    )
+    return {"message": "consistency updated"}

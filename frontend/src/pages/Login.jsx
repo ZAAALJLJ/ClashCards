@@ -44,7 +44,8 @@ function Login (){
                 localStorage.setItem('user', JSON.stringify({
                     username: response.data.username,
                     email: response.data.email,
-                    userId: response.data.user_id
+                    userId: response.data.user_id,
+                    token: response.data.access_token
                 }));
                 
                 // Show success message

@@ -5,3 +5,6 @@ passlib[bcrypt]
 bcrypt
 pydantic[email]
 websockets
+python-dotenv
+
+PyJWT

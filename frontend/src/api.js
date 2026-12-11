@@ -1,7 +1,6 @@
 import axios from 'axios';
 
 // Use environment variable for API base URL so it works locally and in deployment.
-// Vite exposes variables prefixed with VITE_ via import.meta.env.
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8002',
     headers: {
@@ -11,28 +10,34 @@ const api = axios.create({
     withCredentials: false
 });
 
-// Add request interceptor for debugging
+const getToken = () => {
+    try {
+        const user = JSON.parse(localStorage.getItem('user'));
+        return user?.token || null;
+    } catch {
+        return null;
+    }
+};
+
+// Attach the login token to every request
 api.interceptors.request.use(request => {
-    console.log('Starting Request:', {
-        url: request.url,
-        method: request.method,
-        headers: request.headers
-    });
+    const token = getToken();
+    if (token) {
+        request.headers.Authorization = `Bearer ${token}`;
+    }
     return request;
 });
 
-// Add response interceptor for debugging
+// If the server says our token is bad or expired, log out
 api.interceptors.response.use(
-    response => {
-        console.log('Response:', response);
-        return response;
-    },
+    response => response,
     error => {
-        console.error('API Error:', {
-            message: error.message,
-            response: error.response,
-            request: error.request
-        });
+        const url = error.config?.url || '';
+        const isAuthPage = url.includes('/login') || url.includes('/signup');
+        if (error.response?.status === 401 && !isAuthPage) {
+            try { localStorage.removeItem('user'); } catch { /* ignore */ }
+            window.location.href = '/login';
+        }
         return Promise.reject(error);
     }
 );

@@ -1,8 +1,7 @@
 from fastapi import APIRouter, HTTPException
-from models.user import User, LoginModel
+from models.user import LoginModel
 from config.database import user_collection
-from schema.user_schemas import individual_user
-from bson import ObjectId
+from auth import create_access_token
 import bcrypt
 
 login_router = APIRouter()
@@ -18,10 +17,12 @@ async def login_user(data: LoginModel):
         password_bytes = password_bytes[:72]
     if not bcrypt.checkpw(password_bytes, user["hashed_password"].encode('utf-8')):
         raise HTTPException(status_code=400, detail="Invalid username or password")
-    
+
     return {
         "message": "Login successful",
         "username": user["username"],
         "email": user["email"],
-        "user_id": str(user["_id"])
+        "user_id": str(user["_id"]),
+        "access_token": create_access_token(str(user["_id"])),
+        "token_type": "bearer",
     }
