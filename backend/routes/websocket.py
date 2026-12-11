@@ -1,6 +1,9 @@
 import json
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+import jwt
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+
+from auth import ALGORITHM, JWT_SECRET
 
 websocket_router = APIRouter()
 
@@ -103,8 +106,30 @@ class ConnectionManager:
 manager = ConnectionManager()
 
 
+
+def token_matches_client(token: str | None, client_id: str) -> bool:
+    """True only if the token is valid and belongs to this client_id."""
+    if not token:
+        return False
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
+    except jwt.PyJWTError:
+        return False
+    return payload.get("sub") == client_id
+
 @websocket_router.websocket("/ws/{battle_id}/{client_id}/{studyset_id}")
-async def websocket_endpoint(websocket: WebSocket, battle_id: str, client_id: str, studyset_id: str):
+async def websocket_endpoint(
+    websocket: WebSocket,
+    battle_id: str,
+    client_id: str,
+    studyset_id: str,
+    token: str | None = Query(None),
+):
+    # Only a logged-in user can join, and only as themselves
+    if not token_matches_client(token, client_id):
+        await websocket.close(code=1008)
+        return
+
     room_id = f"{battle_id}:{studyset_id}"
 
     if not await manager.connect(websocket, room_id, client_id):

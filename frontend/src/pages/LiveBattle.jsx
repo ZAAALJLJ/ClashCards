@@ -230,7 +230,13 @@ function LiveBattle (){
     // websocket connection
     useEffect(() => {
     
-        const socket = new WebSocket(`${WS_BASE}/ws/${battle_id}/${client_id}/${livebattle_id}`); // creates the socket for this specific client
+        let token = '';
+        try {
+            token = JSON.parse(localStorage.getItem('user'))?.token || '';
+        } catch { /* ignore */ }
+        const socket = new WebSocket(
+            `${WS_BASE}/ws/${battle_id}/${client_id}/${livebattle_id}?token=${encodeURIComponent(token)}`
+        );
 
         // socketRef.current = socket;
         
