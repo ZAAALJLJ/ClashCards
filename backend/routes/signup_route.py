@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 
 from config.database import user_collection
 from models.user import User
+from pymongo.errors import DuplicateKeyError
 
 signup_router = APIRouter()
 
@@ -29,7 +30,10 @@ async def create_user(user: User):
         # Same shape the stats routes read and update
         "battle-stats": user.battle_stats.model_dump(),
     }
-    result = user_collection.insert_one(user_data)
+    try:
+        result = user_collection.insert_one(user_data)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=400, detail="Username or email already exists")
 
     return {
         "message": "User created successfully",

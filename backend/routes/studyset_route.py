@@ -3,7 +3,7 @@ from bson.errors import InvalidId
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from auth import get_current_user_id
-from config.database import studyset_collection
+from config.database import flashcard_collection, studyset_collection
 from models.studyset import StudySet
 from schema.schemas import list_studyset, individual_studyset
 
@@ -51,6 +51,7 @@ async def delete_studyset(id: str, current_user: str = Depends(get_current_user_
     if current_user not in studyset.get("owner_ids", []):
         raise HTTPException(status_code=403, detail="Not allowed")
     studyset_collection.delete_one({"_id": studyset["_id"]})
+    flashcard_collection.delete_many({"studyset_id": id})
     return {"message": "Study set deleted"}
 
 
