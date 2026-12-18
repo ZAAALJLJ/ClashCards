@@ -4,7 +4,7 @@ import jwt
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from auth import ALGORITHM, JWT_SECRET
-
+from config.database import flashcard_collection
 websocket_router = APIRouter()
 
 # Each correct answer is worth 10 points, so a score can't jump by more than this
@@ -17,6 +17,7 @@ class Room:
         self.ready: dict[str, bool] = {}
         self.scores: dict[str, int] = {}
         self.locked = False  # True once the battle has started
+        self.max_score = 0  # a perfect score for this deck
         self.finished: set[str] = set()  # players who answered every card
         self.over = False  # True once everyone has finished
 
@@ -91,6 +92,9 @@ class ConnectionManager:
             return
         if all(room.ready.get(c, False) for c in room.connections):
             room.locked = True
+            studyset_id = room_id.rsplit(":", 1)[-1]
+            card_count = flashcard_collection.count_documents({"studyset_id": studyset_id})
+            room.max_score = card_count * MAX_SCORE_STEP
             ready_ids = [c for c in room.connections if room.ready.get(c)]
             await self.broadcast(room_id, "All players ready")
             await self.broadcast(room_id, json.dumps({"ready_clients": ready_ids}))
@@ -117,7 +121,11 @@ class ConnectionManager:
             if not isinstance(score, int) or isinstance(score, bool):
                 return
             last = room.scores.get(client_id, 0)
-            if score < last or score > last + MAX_SCORE_STEP:
+            if score <= last:
+                return
+            # No jump bigger than one answer, and never above a perfect score
+            score = min(score, last + MAX_SCORE_STEP, room.max_score)
+            if score <= last:
                 return
             room.scores[client_id] = score
             await self.broadcast(room_id, json.dumps({"name": client_id, "updated_score": score}))
