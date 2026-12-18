@@ -1,3 +1,6 @@
+import os
+from dotenv import load_dotenv
+load_dotenv(override=True)
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routes.route import router
@@ -14,17 +17,24 @@ app = FastAPI()
 async def root():
     return {"message": "ClashCards API is running"}
 
-# allow CORS for frontend
-origins = ['*']  # Allow all origins for development
+# Allowed frontend addresses, comma-separated, set in the environment.
+# Defaults to the local dev server. In production, set ALLOWED_ORIGINS to your real site,
+# e.g. ALLOWED_ORIGINS=https://your-app.vercel.app
+origins = [
+    o.strip()
+    for o in os.environ.get(
+        "ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if o.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=False,  # Set to False since we're using '*' for origins
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["*"],
-    max_age=3600
+    allow_credentials=False,  # we send a bearer token header, not cookies
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
+    max_age=3600,
 )
 
 app.include_router(websocket_router)
