@@ -49,13 +49,15 @@ function Home () {
 
   // }, []); 
 
-  //fetch data for doughnut chart
+  // Fetch the win/lose numbers once when the page loads
   useEffect(() => {
     fetchWinrate();
+  }, [user_id]);
 
+  // Turn the numbers into doughnut chart percentages
+  useEffect(() => {
     if (!chartWinrate) return;
-    
-    //doughnut chart percentage
+
     const total = chartWinrate.wins + chartWinrate.lose;
 
     if (total > 0) {
@@ -64,7 +66,7 @@ function Home () {
       setUserStats({ wins: winsPercentage, lose: losePercentage });
       setRealStats(chartWinrate);
     } else {
-      setUserStats({wins:50, lose:50})
+      setUserStats({ wins: 50, lose: 50 });
     }
   }, [chartWinrate]);
 
