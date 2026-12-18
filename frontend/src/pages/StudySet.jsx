@@ -99,7 +99,10 @@ function StudySet (){
                         const ranked = await Promise.all(
                             [...studyset.winners].map(async (item, index) => ({
                                 rank: index + 1,
-                                name: await getUsername(item.name), 
+                                // Winners are usually stored as usernames; older entries may be user IDs
+                                name: /^[0-9a-f]{24}$/i.test(item.name)
+                                    ? ((await getUsername(item.name)) || item.name)
+                                    : item.name,
                                 score: item.wins,
                             }))
                         );

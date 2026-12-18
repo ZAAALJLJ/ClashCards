@@ -63,7 +63,8 @@ function BattleResult (){
   }, [score, client_id, players]);
 
   useEffect(() => {
-    if (rankOne && client_id && studyset_id) {
+        // Only count wins/losses when there was an opponent
+    if (rankOne && client_id && studyset_id && players && players.length > 1) {
       console.log('Rank 1:', rankOne);
       console.log('Client ID:', client_id);
       console.log('Studyset ID:', studyset_id);

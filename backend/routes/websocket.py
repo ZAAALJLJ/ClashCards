@@ -17,6 +17,8 @@ class Room:
         self.ready: dict[str, bool] = {}
         self.scores: dict[str, int] = {}
         self.locked = False  # True once the battle has started
+        self.finished: set[str] = set()  # players who answered every card
+        self.over = False  # True once everyone has finished
 
 
 class ConnectionManager:
@@ -63,6 +65,7 @@ class ConnectionManager:
         if room.connections.get(client_id) is websocket:
             del room.connections[client_id]
             room.ready.pop(client_id, None)
+            room.finished.discard(client_id)
 
         if not room.connections:
             del self.rooms[room_id]
@@ -72,6 +75,8 @@ class ConnectionManager:
         await self.broadcast(room_id, json.dumps({"player_count": str(len(room.connections))}))
         # If everyone still here is already ready, don't leave them waiting
         await self.check_all_ready(room_id)
+        # If the players still here have all finished, end the battle
+        await self.check_all_finished(room_id)
 
     async def mark_ready(self, room_id: str, client_id: str):
         room = self.rooms.get(room_id)
@@ -90,18 +95,32 @@ class ConnectionManager:
             await self.broadcast(room_id, "All players ready")
             await self.broadcast(room_id, json.dumps({"ready_clients": ready_ids}))
 
-    async def submit_score(self, room_id: str, client_id: str, score):
+    async def mark_finished(self, room_id: str, client_id: str):
         room = self.rooms.get(room_id)
-        if not room or not room.locked:
-            return  # scores only count once the battle has started
-        if not isinstance(score, int) or isinstance(score, bool):
+        if not room or not room.locked or client_id not in room.connections:
             return
-        last = room.scores.get(client_id, 0)
-        if score < last or score > last + MAX_SCORE_STEP:
-            return
-        room.scores[client_id] = score
-        await self.broadcast(room_id, json.dumps({"name": client_id, "updated_score": score}))
+        room.finished.add(client_id)
+        await self.check_all_finished(room_id)
 
+    async def check_all_finished(self, room_id: str):
+        room = self.rooms.get(room_id)
+        if not room or not room.locked or room.over or not room.connections:
+            return
+        if all(c in room.finished for c in room.connections):
+            room.over = True
+            await self.broadcast(room_id, json.dumps({"battle_finished": True}))
+
+    async def submit_score(self, room_id: str, client_id: str, score):
+            room = self.rooms.get(room_id)
+            if not room or not room.locked:
+                return  # scores only count once the battle has started
+            if not isinstance(score, int) or isinstance(score, bool):
+                return
+            last = room.scores.get(client_id, 0)
+            if score < last or score > last + MAX_SCORE_STEP:
+                return
+            room.scores[client_id] = score
+            await self.broadcast(room_id, json.dumps({"name": client_id, "updated_score": score}))
 
 manager = ConnectionManager()
 
@@ -141,6 +160,10 @@ async def websocket_endpoint(
 
             if data == "ready":
                 await manager.mark_ready(room_id, client_id)
+                continue
+
+            if data == "finished":
+                await manager.mark_finished(room_id, client_id)
                 continue
 
             try:

@@ -276,6 +276,11 @@ function LiveBattle (){
                     fetchAndSetRankItems(clients_ready);
                 }
 
+                if ('battle_finished' in data) {
+                    setIsTimeUp(true); // everyone is done, so end the battle early
+                    return;
+                }
+
                 if ('player_count' in data) {
                     const player_count = data.player_count;
                     console.log("Player count", player_count);
@@ -337,6 +342,13 @@ function LiveBattle (){
             socket.close();
         };
     }, []);
+
+    // Tell the server when this player has answered every card
+    useEffect(() => {
+        if (isQuizFinished && ws && ws.readyState === WebSocket.OPEN) {
+            ws.send("finished");
+        }
+    }, [isQuizFinished, ws]);
 
     const updateScore = (nameToUpdate, newScore) => {
         setRankItems(prevPlayers => 
