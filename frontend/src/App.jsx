@@ -17,7 +17,10 @@ function App() {
   const navigate = useNavigate();
   const [showContent, setShowContent] = useState(false);
   const hideSidebarRoutes = ['/login', '/signup', '/livebattle', '/battleresult', '/soloreview', '/test'];
-  const shouldHideSidebar = hideSidebarRoutes.includes(location.pathname.toLowerCase());
+  const currentPath = location.pathname.toLowerCase();
+  const shouldHideSidebar = hideSidebarRoutes.some(
+    (route) => currentPath === route || currentPath.startsWith(route + '/')
+  );
   const extractUserId = (pathname) => {
     const match = pathname.match(/\/(?:profile|studyset|createflashcard|livebattle)\/([^/]+)/) 
                 || pathname.match(/^\/([^/]+)$/); // fallback for /:user_id route

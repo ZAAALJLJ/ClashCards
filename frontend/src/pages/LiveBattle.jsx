@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from "react-router-dom";
+import { FaArrowLeft, FaPaperPlane, FaCrown } from 'react-icons/fa';
 import '../css/LiveBattle.css';
 import Modal from '../components/Modal.jsx';
-import Leaderboard from '../components/LeaderboardCard';
 import BattleTimer from '../components/BattleTimer'; 
 import Confetti from 'react-confetti';
 import getStudysetTitle from '../services/getStudysetTitle';
@@ -11,7 +11,6 @@ import { updateRanking } from '../services/updateRanking.js';
 import { getUpdatedScoreList } from '../services/getUpdatedScoreList.js';
 import { getVisibleIndices } from '../utils/progressHelpers';
 import api from '../api.js';
-import getUsername from '../services/getUsername';
 
 // Base WebSocket URL (ws:// for local HTTP, wss:// for HTTPS in production)
 const WS_BASE = import.meta.env.VITE_WS_BASE_URL || 'ws://localhost:8002';
@@ -43,11 +42,10 @@ function LiveBattle (){
     const [currentstreak, setcurrentstreak] = useState(0); 
     const [rankOne, setRankOne] = useState();
     const [currentUser, setCurrentUser] = useState('');
-    const [isReady, setIsReady] = useState(false);
+    const [, setIsReady] = useState(false);
     const [startModalText, setStartModalText] = useState("You will have limited time to answer all flashcards. Ready to start?");
     const [startModalTitle, setStartModalTitle] = useState("Waiting for Players...");
     const [isStartModalError, setIsStartModalError] = useState(false);
-    const [isInGame, setIsInGame] = useState(false); 
 
 
 
@@ -188,7 +186,7 @@ function LiveBattle (){
     };
 
     // websocket set button READY
-    const sendReady = (event) => {
+    const sendReady = () => {
         if (ws) {
             ws.send("ready");
             setIsReady(true);
@@ -495,132 +493,136 @@ const handleLeaveBattle = () => {
     //   }, [isQuizFinished, isTimeUp, hasGameStarted, navigate, battle_id, score, flashcards.length]);
       
     
+    const isOver = isTimeUp || isQuizFinished;
+    const questionText = !hasGameStarted
+        ? "Waiting to start..."
+        : isQuizFinished
+            ? "Done!"
+            : isTimeUp
+                ? "Time is up!"
+                : flashcards[currentQuestionIndex]?.question || "";
+    const maxScore = Math.max(1, totalflashcards * 10);
+    const isMe = (name) =>
+        !!currentUser && !!name && name.toLowerCase() === currentUser.toLowerCase();
+
     return(
-        <div className='live-battle-page'>
-             {showConfetti && (
+        <div className='lb-page'>
+            {showConfetti && (
                 <Confetti
                     width={window.innerWidth}
                     height={window.innerHeight}
                     numberOfPieces={300}
                     gravity={0.2}
-                    recycle={false} 
-                    style={{ position: 'absolute', top: 0, left: 0, zIndex: 9999 }}
+                    recycle={false}
+                    style={{ position: 'fixed', top: 0, left: 0, zIndex: 9999 }}
                 />
             )}
 
-            <div className='live-nav-bar'>
-                <div className='live-title'>
-                    <div className='card-set-title'>
-                        <div 
-                            className='back-arrow-container' 
-                            onClick={() => setShowLeaveModal(true)} 
-                            role="button" 
-                            tabIndex={0}
-                            onKeyDown={(e) => e.key === 'Enter' && setShowLeaveModal(true)}
-                            aria-label="Open leave battle confirmation"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" className="back-arrow">
-                                <path d="M16 12.001H2.914l5.294-5.295-.707-.707L1 12.501l6.5 6.5.707-.707-5.293-5.293H16v-1z" data-name="Left"/>
-                            </svg>
-                        </div>
-                        <span className='subject-title'>{title}</span>
+            <header className='lb-top'>
+                <button
+                    type='button'
+                    className='lb-back'
+                    onClick={() => setShowLeaveModal(true)}
+                    aria-label='Leave battle'
+                >
+                    <FaArrowLeft aria-hidden='true' />
+                </button>
+                <h1 className='lb-title'>{title}</h1>
+                {hasGameStarted && (
+                    <div className='lb-timer'>
+                        <BattleTimer totalTime={totalTime} onTimeUp={() => setIsTimeUp(true)} />
                     </div>
-                    {hasGameStarted && (
-                        <div className='battle-timer'>
-                            <BattleTimer totalTime={totalTime} onTimeUp={() => setIsTimeUp(true)} />
-                        </div>
-                    )}
-                </div>
-            </div>
-            <div className='live-content'>
-                <div className='live-ranking'>
+                )}
+            </header>
 
-                    <Leaderboard 
-                            title = "Live Ranking"
-                            showCrown = {true} 
-                            rankItems = {rankItems}
-                            isLoading = {false}
-                            highlightName={currentUser}
-                        />
-                    </div>
-                <div className='live-flashcard-container'>
-                    <div className='battle-flashcard-container'>
-                        <div className='question-container'>
-                        <span className={isQuizFinished ? 'done' : (isTimeUp ? 'time-up' : '')}>
-                            {!hasGameStarted
-                                ? "Waiting to start..."
-                                : isQuizFinished
-                                ? "Done"
-                                : isTimeUp
-                                    ? "Time is up!"
-                                    : flashcards[currentQuestionIndex]?.question || ""}
-                            {(isTimeUp || isQuizFinished) && (
-                                <div className="final-score">
-                                Score: {score}
-                                </div>
-                            )}
+            <main className='lb-main'>
+                <section className='lb-stage' aria-label='Question'>
+                    <div className={`lb-question ${isQuizFinished ? 'is-done' : ''} ${isTimeUp && !isQuizFinished ? 'is-up' : ''}`}>
+                        <span className='lb-badge'>
+                            {hasGameStarted && !isOver ? `Question ${currentQuestionIndex + 1} of ${totalflashcards}` : 'Question'}
                         </span>
-                        
+                        <p className='lb-question__text'>{questionText}</p>
+                        {isOver && <div className='lb-final'>Score: {score}</div>}
+                    </div>
+
+                    {/* cable joining the question block to the answer block */}
+                    <svg className='lb-cable' viewBox='0 0 40 64' aria-hidden='true'>
+                        <path d='M20 6 C 2 22, 38 42, 20 58' fill='none' stroke='#F28A55' strokeWidth='6' strokeLinecap='round' />
+                        <ellipse cx='20' cy='6' rx='11' ry='5' fill='var(--cc-plug)' />
+                        <ellipse cx='20' cy='58' rx='11' ry='5' fill='var(--cc-plug)' />
+                    </svg>
+
+                    <form onSubmit={handleSubmit} className='lb-answer'>
+                        <label className='lb-badge lb-badge--lime' htmlFor='lb-answer-input'>Your answer</label>
+                        <div className='lb-answer__row'>
+                            <textarea
+                                id='lb-answer-input'
+                                value={message}
+                                onChange={(e) => !isTimeUp && !isQuizFinished && hasGameStarted && setMessage(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                placeholder={
+                                    !hasGameStarted
+                                        ? 'Waiting to start...'
+                                        : isOver
+                                            ? 'Quiz over!'
+                                            : 'Type your answer here...'
+                                }
+                                required
+                                className='lb-input'
+                                rows={2}
+                                disabled={!hasGameStarted || isOver}
+                            />
+                            <button
+                                type='submit'
+                                className='lb-send'
+                                disabled={isOver || !hasGameStarted}
+                                aria-label={isOver ? 'Quiz over' : 'Send answer'}
+                            >
+                                {isOver ? 'Over' : <><FaPaperPlane aria-hidden='true' /> Send</>}
+                            </button>
                         </div>
-                        <div className='answer-container'>
-                            <form onSubmit={handleSubmit} className="message-form">
-                                <div className="input-group">
-                                    
-                                    <textarea
-                                        value={message}
-                                        onChange={(e) => !isTimeUp && !isQuizFinished && hasGameStarted && setMessage(e.target.value)}
-                                        onKeyDown={handleKeyDown}
-                                        placeholder={
-                                            !hasGameStarted
-                                              ? 'Waiting to start...'
-                                              : isTimeUp || isQuizFinished
-                                                ? 'Quiz Over!'
-                                                : 'Type your answer here...'
-                                          }
-                                        required
-                                        className="message-input"
-                                        rows={1}
-                                        disabled={!hasGameStarted || isTimeUp || isQuizFinished}
-                                    />
+                        {!isOver && <div className='lb-hint'>Enter to send, Shift + Enter for a new line</div>}
+                    </form>
 
-                                    <button 
-                                        type="submit" 
-                                        className={`send-button ${isTimeUp || isQuizFinished ? 'disabled' : ''}`}  
-                                        disabled={isTimeUp || isQuizFinished} 
-                                        aria-disabled={isTimeUp || isQuizFinished}
-                                        aria-label={isTimeUp || isQuizFinished ? "Quiz Over" : "Send answer"}
-                                    >
+                    <div className='lb-dots' ref={progressTrackerRef} aria-hidden='true'>
+                        {getVisibleTrackers().map((index) => (
+                            <span
+                                key={index}
+                                className={`lb-dot ${index < currentQuestionIndex ? 'answered' : ''} ${index === currentQuestionIndex ? 'active' : ''}`}
+                            />
+                        ))}
+                    </div>
+                </section>
 
-                                        {!(isTimeUp || isQuizFinished) && (
-                                            <svg viewBox="0 -0.5 21 21" xmlns="http://www.w3.org/2000/svg" className="paper-plane-icon-sm">
-                                            <path d="M2.61258 9L0.05132 1.31623C-0.22718 0.48074 0.63218 -0.28074 1.42809 0.09626L20.4281 9.0963C21.1906 9.4575 21.1906 10.5425 20.4281 10.9037L1.42809 19.9037C0.63218 20.2807 -0.22718 19.5193 0.05132 18.6838L2.61258 11H8.9873C9.5396 11 9.9873 10.5523 9.9873 10C9.9873 9.4477 9.5396 9 8.9873 9H2.61258z" fill="currentColor"/>
-                                            </svg>
-                                        )}
-                                        {isTimeUp || isQuizFinished ? "Quiz Over" : "Send"}
-                                        {/* <a href="https://iconscout.com/icons/send" class="text-underline font-size-sm" target="_blank">Send</a> by <a href="https://iconscout.com/contributors/google-inc" class="text-underline font-size-sm">Google Inc.</a> on <a href="https://iconscout.com" class="text-underline font-size-sm">IconScout</a> */}
-                                    </button>
-                                </div>
-                                {!isTimeUp && !isQuizFinished && (
-                                    <div className="new-line-hint">
-                                        Shift + Enter to start a new line
+                <aside className='lb-lanes' aria-label='Live ranking'>
+                    <h2 className='lb-lanes__title'>
+                        <span className='cc-hex lb-lanes__crown'><FaCrown aria-hidden='true' /></span>
+                        Live ranking
+                    </h2>
+                    {rankItems.length === 0 ? (
+                        <p className='lb-lanes__empty'>Waiting for players to get ready...</p>
+                    ) : (
+                        <ol className='lb-lanes__list'>
+                            {rankItems.map((item) => (
+                                <li key={item.clientId || item.rank} className={`lb-lane ${isMe(item.name) ? 'is-me' : ''}`}>
+                                    <div className='lb-lane__head'>
+                                        <span className={`lb-lane__rank lb-lane__rank--${item.rank <= 3 ? item.rank : 'x'}`}>{item.rank}</span>
+                                        <span className='lb-lane__name'>{item.name || 'Player'}{isMe(item.name) && ' (you)'}</span>
+                                        <span className='lb-lane__score'>{item.score}</span>
                                     </div>
-                                )}
-                            </form>
-                        </div>
-                    </div>
-                    <div className='progress-tracker-container'>
-                        <div className='progress-tracker'  ref={progressTrackerRef}>
-                            {getVisibleTrackers().map((index) => (
-                                <div
-                                    key={index}
-                                    className={`trackers ${index < currentQuestionIndex ? 'answered' : ''} ${index === currentQuestionIndex ? 'active' : ''}`}
-                                />
+                                    <div className='lb-lane__track'>
+                                        <div
+                                            className='lb-lane__fill'
+                                            style={{ width: `${Math.min(100, (item.score / maxScore) * 100)}%` }}
+                                        />
+                                    </div>
+                                </li>
                             ))}
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
+                        </ol>
+                    )}
+                </aside>
+            </main>
+
             <div>
             <Modal
                 key={isStartModalError ? 'error' : 'waiting'}
