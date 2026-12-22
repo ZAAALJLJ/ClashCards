@@ -1,0 +1,183 @@
+/* ClashCards shared theme.
+   Every colour, font and shared UI piece lives here so pages stay consistent.
+   Switch to dark mode by setting  <html data-theme="dark">  */
+
+:root {
+  --cc-font-head: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --cc-font-body: 'Nunito', system-ui, sans-serif;
+
+  --cc-bg: #4553e8;
+  --cc-grid: rgba(255, 255, 255, 0.17);
+  --cc-panel: #3441cf;
+  --cc-panel-2: #2f3bc2;
+  --cc-track: #2d39bd;
+  --cc-input: #2f3bbe;
+  --cc-line: #6a76f0;
+  --cc-outline: #8f99ff;
+  --cc-shadow: rgba(20, 25, 120, 0.3);
+
+  --cc-text: #ffffff;
+  --cc-muted: #dce2ff;
+  --cc-ink: #1a1b4b;          /* dark text used on the bright blocks */
+
+  --cc-lime: #cdeb5b;
+  --cc-lime-d: #9db82c;
+  --cc-violet: #a590ff;
+  --cc-violet-d: #6f55d6;
+  --cc-pink: #f08fc8;
+  --cc-orange: #f28a55;
+  --cc-green: #8fd694;
+  --cc-gold: #ffc857;
+  --cc-danger: #ffb08a;
+  --cc-plug: #1a1b4b;         /* cable plug ends */
+}
+
+[data-theme='dark'] {
+  --cc-bg: #0a1230;
+  --cc-grid: rgba(255, 255, 255, 0.05);
+  --cc-panel: #131e4d;
+  --cc-panel-2: #0e1740;
+  --cc-track: #1b2760;
+  --cc-input: #0b1438;
+  --cc-line: #2b3a7a;
+  --cc-outline: #4f61ad;
+  --cc-shadow: rgba(0, 0, 0, 0.4);
+  --cc-muted: #b8c4e8;
+  --cc-plug: #eaf0ff;
+}
+
+/* ---------- Shared pieces ---------- */
+
+.cc-hex {
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.cc-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cc-logo__mark {
+  width: 38px;
+  height: 42px;
+  background: var(--cc-lime);
+  color: var(--cc-ink);
+  font-size: 18px;
+}
+.cc-logo__word {
+  font-family: var(--cc-font-head);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: var(--cc-text);
+}
+
+.cc-panel {
+  background: var(--cc-panel);
+  border: 2px solid transparent;
+  border-radius: 26px;
+}
+
+.cc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 2px solid var(--cc-outline);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--cc-text);
+  font: 700 15px/1 var(--cc-font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, background 0.15s;
+}
+.cc-btn:hover:not(:disabled) {
+  border-color: var(--cc-lime);
+  background: rgba(205, 235, 91, 0.1);
+  transform: translateY(-1px);
+}
+.cc-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.cc-btn:focus-visible {
+  outline: 3px solid var(--cc-lime);
+  outline-offset: 3px;
+}
+.cc-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cc-btn--primary {
+  background: var(--cc-lime);
+  border-color: var(--cc-lime);
+  color: var(--cc-ink);
+  box-shadow: 0 3px 0 var(--cc-lime-d);
+}
+.cc-btn--primary:hover:not(:disabled) {
+  background: #ddf27f;
+  border-color: #ddf27f;
+  box-shadow: 0 3px 0 var(--cc-lime-d), 0 0 24px rgba(205, 235, 91, 0.45);
+}
+.cc-btn--primary:active:not(:disabled) {
+  box-shadow: 0 0 0 var(--cc-lime-d);
+  transform: translateY(3px);
+}
+
+.cc-btn--violet {
+  background: var(--cc-violet);
+  border-color: var(--cc-violet);
+  color: var(--cc-ink);
+  box-shadow: 0 3px 0 var(--cc-violet-d);
+}
+.cc-btn--violet:hover:not(:disabled) {
+  background: #bba9ff;
+  border-color: #bba9ff;
+  box-shadow: 0 3px 0 var(--cc-violet-d), 0 0 24px rgba(165, 144, 255, 0.5);
+}
+
+.cc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--cc-muted);
+  text-align: left;
+}
+.cc-input {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border: 2px solid var(--cc-outline);
+  border-radius: 16px;
+  background: var(--cc-input);
+  color: var(--cc-text);
+  font: 600 16px var(--cc-font-body);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cc-input::placeholder {
+  color: rgba(220, 226, 255, 0.55);
+}
+.cc-input:focus {
+  outline: none;
+  border-color: var(--cc-lime);
+  box-shadow: 0 0 0 4px rgba(205, 235, 91, 0.2);
+}
+.cc-input.is-error {
+  border-color: var(--cc-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-btn,
+  .cc-input {
+    transition: none;
+  }
+}

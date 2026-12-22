@@ -1,172 +1,138 @@
 import React, { useState } from 'react';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
-import '../css/Login.css'; 
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import '../css/theme.css';
+import '../css/Auth.css';
 import api from '../api';
-import { useNavigate } from 'react-router-dom';
-// import { GoogleLogin } from '@react-oauth/google'; 
+import AuthShowcase from '../components/AuthShowcase';
 
-function Login (){
+function Login() {
     const navigate = useNavigate();
+    const location = useLocation();
     const [showPassword, setShowPassword] = useState(false);
-    const [user, setUser] = useState({username: '', password: ''});
+    const [user, setUser] = useState({ username: '', password: '' });
     const [error, setError] = useState('');
-    const [isFormValid, setIsFormValid] = useState(false);
-    // const [isLoading, setIsLoading] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+
+    // Message passed from the sign up page ("Account created!")
+    const notice = location.state?.notice || '';
+
+    const isFormValid =
+        user.username.length >= 3 &&
+        user.username.length <= 50 &&
+        user.password.length >= 6;
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
-        const updatedUser = { ...user, [name]: value };
-        setUser(updatedUser);
-        validateForm(updatedUser);
-        if (error) {
-            setError('');
-        }
-    }
-
-    const validateForm = (currentUser) => {
-        const isValid = 
-            currentUser.username.length >= 3 &&
-            currentUser.username.length <= 50 &&
-            currentUser.password.length >= 6;
-        setIsFormValid(isValid);
+        setUser({ ...user, [name]: value });
+        if (error) setError('');
     };
 
     const handleSubmit = async (e) => {
-        if (!isFormValid) return;
-         e.preventDefault();
+        e.preventDefault();
+        if (!isFormValid || submitting) return;
+
         setError('');
+        setSubmitting(true);
         try {
-            console.log("USER", {credentials: user});
             const response = await api.post('/login/', user);
-            
-            if (response.data && response.data.message === "Login successful") {
-                // Save user data to localStorage
+
+            if (response.data && response.data.message === 'Login successful') {
                 localStorage.setItem('user', JSON.stringify({
                     username: response.data.username,
                     email: response.data.email,
                     userId: response.data.user_id,
                     token: response.data.access_token
                 }));
-                
-                // Show success message
-                alert('Login successful!');
-                
-                // Reset form
-                setUser({username: '', password: ''});
-                
-                // Navigate to home page with user_id
                 navigate(`/${response.data.user_id}`);
             } else {
-                alert('Invalid login response from server');
+                setError('Unexpected response from the server. Please try again.');
             }
-        } catch (error) {
-            console.error("Login error: ", error);
-
-            console.log('Login submitted', { username: user.username });
-
-            if (error.response) {
-                setError(error.response.data.detail || 'Invalid username or password');
+        } catch (err) {
+            const detail = err.response?.data?.detail;
+            if (err.response) {
+                setError(typeof detail === 'string' ? detail : 'Invalid username or password');
             } else {
                 setError('Error connecting to server. Please try again.');
             }
+        } finally {
+            setSubmitting(false);
         }
     };
 
-    const handleGoogleLoginSuccess = (response) => {
-        console.log('Google login successful', response);
-        // handle token here
-    };
+    return (
+        <div className="auth-page">
+            <AuthShowcase tagline="Turn your flashcards into live head-to-head battles. Make a set, invite friends, race for the top." />
 
-    const handleGoogleLoginError = (error) => {
-        console.log('Google login failed', error);
-    };
+            <section className="auth-form-wrap">
+                <form className="cc-panel auth-form" onSubmit={handleSubmit} noValidate>
+                    <div className="auth-form__head">
+                        <h1>Welcome back</h1>
+                        <p>Log in to see your sets and battles.</p>
+                    </div>
 
+                    {notice && !error && (
+                        <div className="auth-alert auth-alert--ok" role="status">{notice}</div>
+                    )}
+                    {error && (
+                        <div className="auth-alert auth-alert--error" role="alert">{error}</div>
+                    )}
 
-  return (
-    <div className='login-page'>
-        <div className='login-container'>
-            <div className='login-content'>
-                <div className='login-header'>
-                    <h2>WELCOME!</h2>
-                    <p>Battles await you challenger</p>
-                </div>
-                <div className="login-form-container">
-                    <div className='login-form'>
+                    <div className="cc-field">
+                        <label htmlFor="username">Username</label>
+                        <input
+                            className={`cc-input${error ? ' is-error' : ''}`}
+                            type="text"
+                            id="username"
+                            name="username"
+                            value={user.username}
+                            onChange={handleInputChange}
+                            placeholder="your username"
+                            autoComplete="username"
+                            required
+                        />
+                    </div>
 
-                        <form onSubmit={handleSubmit}>
-                            <div className="form-group">
-                                <label htmlFor="username">User Name</label>
-                                <input 
-                                    type="text" 
-                                    id="username"
-                                    name="username" 
-                                    value={user.username}
-                                    onChange={handleInputChange} 
-                                    className={error ? "error-input" : ""}
-                                    required 
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <label htmlFor="password">Password</label>
-                                <div className='input-with-icon'>
-                                     <input 
-                                        type={showPassword ? "text" : "password"}
-                                        id="password" 
-                                        name="password" 
-                                        value={user.password}
-                                        onChange={handleInputChange} 
-                                        className={error ? "error-input" : ""}
-                                        required 
-                                    />
-                                    <span
-                                        className="eye-icon"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                    >
-                                        {showPassword ? <FaEyeSlash /> : <FaEye />}
-                                    </span>
-                                </div>
-                                {error && <div className="error-message">{error}</div>}
-
-                            </div>
-
-                            <button 
-                                type="submit" 
-                                disabled={!isFormValid} 
-                                style={{ 
-                                    opacity: isFormValid ? 1 : 0.5, 
-                                    cursor: isFormValid ? 'pointer' : 'not-allowed',
-                                    color: isFormValid ? 'white' : '#666666'
-                                }}
+                    <div className="cc-field">
+                        <label htmlFor="password">Password</label>
+                        <div className="auth-password">
+                            <input
+                                className={`cc-input${error ? ' is-error' : ''}`}
+                                type={showPassword ? 'text' : 'password'}
+                                id="password"
+                                name="password"
+                                value={user.password}
+                                onChange={handleInputChange}
+                                placeholder="your password"
+                                autoComplete="current-password"
+                                required
+                            />
+                            <button
+                                type="button"
+                                className="auth-eye"
+                                onClick={() => setShowPassword(!showPassword)}
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
                             >
-                                Login
+                                {showPassword ? <FaEyeSlash /> : <FaEye />}
                             </button>
-                        </form>
-                    </div>
-{/* 
-                    <div className="divider">
-                        <span>or</span>
+                        </div>
                     </div>
 
-                    <div className="google-login-container">
-                        <GoogleLogin
-                        onSuccess={handleGoogleLoginSuccess}
-                        onError={handleGoogleLoginError}
-                        /> 
-                    </div> */}
+                    <button
+                        type="submit"
+                        className="cc-btn cc-btn--primary auth-submit"
+                        disabled={!isFormValid || submitting}
+                    >
+                        {submitting ? 'Logging in...' : 'Log in'}
+                    </button>
 
-                    <div className="signup-link">
-                        <p>Don't have an account? <a href="/signup">Sign up Here</a></p>
-                    </div>
-                </div>
-            </div>
-            <div className='login-image-container'>
-
-            </div>
+                    <p className="auth-switch">
+                        New here? <Link to="/signup">Create an account</Link>
+                    </p>
+                </form>
+            </section>
         </div>
-        
-    </div>
-  )
-};
+    );
+}
 
 export default Login;
