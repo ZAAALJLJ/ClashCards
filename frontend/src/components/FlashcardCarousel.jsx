@@ -1,51 +1,62 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Flashcard from './Flashcard';
 import { getVisibleIndices } from '../utils/progressHelpers';
 import '../css/FlashcardCarousel.css';
 
 function FlashcardCarousel({ cards }) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  
-  const goToPrev = () => {
-    setCurrentIndex(prev => (prev === 0 ? cards.length - 1 : prev - 1));
-  };
 
-  const goToNext = () => {
-    setCurrentIndex(prev => (prev === cards.length - 1 ? 0 : prev + 1));
-  };
+  // if the list shrinks or is reshuffled, never point past the end
+  const index = Math.min(currentIndex, cards.length - 1);
 
-  //visible trackers
-  const visibleIndices = getVisibleIndices(cards.length, currentIndex, 6);
+  const goToPrev = () => setCurrentIndex(index === 0 ? cards.length - 1 : index - 1);
+  const goToNext = () => setCurrentIndex(index === cards.length - 1 ? 0 : index + 1);
+
+  // arrow keys move between cards
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.target.closest('input, textarea')) return;
+      if (e.key === 'ArrowLeft') goToPrev();
+      if (e.key === 'ArrowRight') goToNext();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const visibleIndices = getVisibleIndices(cards.length, index, 6);
 
   return (
-    <div className="flashcard-carousel-container">
-      <div className="flashcard-carousel">
-        <button className="nav-arrow left-arrow" onClick={goToPrev}>
-            <svg viewBox="0 0 24 24">
-                <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" strokeWidth="2" />
-            </svg>
+    <div className="fcc">
+      <div className="fcc__row">
+        <button type="button" className="fcc__arrow" onClick={goToPrev} aria-label="Previous card">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
-        
-        <div className="flashcard-viewport">
-          <Flashcard 
-            front={cards[currentIndex].question} 
-            back={cards[currentIndex].answer} 
-          />
+
+        {/* key makes the card start on its question side for every new card */}
+        <div className="fcc__viewport">
+          <Flashcard key={index} front={cards[index].question} back={cards[index].answer} />
         </div>
-        
-        <button className="nav-arrow right-arrow" onClick={goToNext}>
-            <svg  viewBox="0 0 24 24">
-                <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" />
-            </svg>
+
+        <button type="button" className="fcc__arrow" onClick={goToNext} aria-label="Next card">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
       </div>
-      <div className='progress-container'>
-        <div className="progress-indicators">
-          {visibleIndices.map(index => (
-            <div
-              key={index}
-              className={`indicator ${index === currentIndex ? 'active' : ''}`}
-              onClick={() => setCurrentIndex(index)}
+
+      <div className="fcc__progress">
+        <span className="fcc__count">{index + 1} / {cards.length}</span>
+        <div className="fcc__dots">
+          {visibleIndices.map((i) => (
+            <button
+              type="button"
+              key={i}
+              className={`fcc__dot ${i === index ? 'active' : ''}`}
+              onClick={() => setCurrentIndex(i)}
+              aria-label={`Go to card ${i + 1}`}
+              aria-current={i === index}
             />
           ))}
         </div>

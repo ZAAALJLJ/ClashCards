@@ -1,249 +1,184 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import '../css/StudySet.css';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+import '../css/StudySetPage.css';
 import FlashcardCarousel from '../components/FlashcardCarousel';
-import Leaderboard from '../components/LeaderboardCard';
-import crownLogo from '../assets/crown.png';
 import api from '../api';
 import Modal from '../components/Modal';
-import { FaRandom } from 'react-icons/fa';
+import { FaRandom, FaCrown, FaArrowLeft } from 'react-icons/fa';
 
-
-function StudySet (){
+function StudySet() {
     const { user_id, id } = useParams();
+    const navigate = useNavigate();
+
     const [unshuffled, setUnshuffled] = useState([]);
     const [isShuffled, setIsShuffled] = useState(false);
     const [flashcards, setCards] = useState([]);
     const [title, setTitle] = useState('');
-    const navigate = useNavigate();
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [currentUser, setCurrentUser] = useState(null); 
-    const [leaderboardError, setLeaderboardError] = useState(false);
-    const [lobbyCodeError, setLobbyCodeError] = useState('');
-    
-    // get user for leaderboard highlight
-    useEffect(() => {
-        const fetchCurrentUser = async () => {
-            try {
-              const response = await api.get(`/users/${user_id}/username`); 
-              setCurrentUser(response.data.username); 
-            } catch (error) {
-              console.error('Failed to fetch user data:', error);
-            }
-          };
-      
-          if (user_id) {
-            fetchCurrentUser();
-          }
-        }, [user_id]);
-
-    //nav bar toggle
-    const toggleMenu = () => {
-        setIsMenuOpen(!isMenuOpen);
-    };
-
-    // MODAL stuff
+    const [currentUser, setCurrentUser] = useState('');
+    const [rankItems, setRankItems] = useState([]);
+    const [boardState, setBoardState] = useState('loading'); // loading | ready | empty | error
+    const [cardsLoaded, setCardsLoaded] = useState(false);
     const [showModal, setShowModal] = useState(false);
-    
-    // GET all cards
-    const fetchCards = async () => {
-        try {
-            const response = await api.get(`/flashcards/${id}`);
-            console.log('Fetched cards:', response.data);
-            setCards(response.data);
-            setUnshuffled(response.data);
-        } catch(error) {
-            console.error('Error fetching cards:', error);            
-        }
-    };
 
-    // GET title
-    const fetchTitle = async () => {
-        try { 
-            const response = await api.get(`/studysets/${id}`);
-            setTitle(response.data.title);
-            console.log(response.data);
-        } catch (error){
-            console.error('Error title studyset:', error);            
-        }
-    };
-
-    // SET cards
-    useEffect(() => {
-        fetchCards();
-        fetchTitle();
-    }, []);
-
-    // Go to CREATEFLASHCARD
-    const goCreateFC = async () => {
-        navigate(`/createflashcard/${user_id}/${id}`);
-    }
-
-    // Go to LIVEBATTLE
-    const goBattle = async (battle_id) => {
-        navigate(`/livebattle/${user_id}/${battle_id}/${id}`);
-    }
-
-
-     const [rankItems, setRankItems] = useState([]);
-     const [showLeaderboard, setShowLeaderboard] = useState(false);
-     const leaderboardRef = useRef(null);
-
-        useEffect(() => {
-            const fetchStudyset = async () => {
-                try {
-                    const response = await api.get(`/studysets/${id}`);
-                    const studyset = response.data
-
-                    if (studyset.winners && studyset.winners.length > 0) {
-                        const ranked = await Promise.all(
-                            [...studyset.winners].map(async (item, index) => ({
-                                rank: index + 1,
-                                // Winners are usually stored as usernames; older entries may be user IDs
-                                name: /^[0-9a-f]{24}$/i.test(item.name)
-                                    ? ((await getUsername(item.name)) || item.name)
-                                    : item.name,
-                                score: item.wins,
-                            }))
-                        );
-                        setRankItems(ranked);
-                    } else {
-                        setLeaderboardError(true); 
-                    }
-
-                    getUsername(user_id);
-                } catch (error) {
-                    console.error('Failed to fetch studyset:', error);
-                    setLeaderboardError(true);
-                }
-            }
-
-            if (id) {
-                fetchStudyset();
-              }
-        }, [id]);
-    
     const getUsername = async (user) => {
         try {
             const response = await api.get(`/users/${user}/username`);
-            console.log("username:", response.data.username);
             return response.data.username;
         } catch (error) {
-            console.error('Faied to get username:', error);
+            console.error('Failed to get username:', error);
         }
-    }
-          useEffect(() => {
-            const handleClickOutside = (event) => {
-                if (
-                    leaderboardRef.current &&
-                    !leaderboardRef.current.contains(event.target)
-                ) {
-                    setShowLeaderboard(false);
-                }
-            };
-    
-            if (showLeaderboard) {
-                document.addEventListener("click", handleClickOutside);
+    };
+
+    // current user's name, to highlight them on the leaderboard
+    useEffect(() => {
+        if (!user_id) return;
+        getUsername(user_id).then((name) => name && setCurrentUser(name));
+    }, [user_id]);
+
+    // cards + title
+    useEffect(() => {
+        const load = async () => {
+            try {
+                const response = await api.get(`/flashcards/${id}`);
+                setCards(response.data);
+                setUnshuffled(response.data);
+            } catch (error) {
+                console.error('Error fetching cards:', error);
+            } finally {
+                setCardsLoaded(true);
             }
+            try {
+                const response = await api.get(`/studysets/${id}`);
+                setTitle(response.data.title);
+            } catch (error) {
+                console.error('Error fetching study set title:', error);
+            }
+        };
+        if (id) load();
+    }, [id]);
 
-            return () => document.removeEventListener("click", handleClickOutside);
-        }, [showLeaderboard]);
+    // leaderboard
+    useEffect(() => {
+        const loadBoard = async () => {
+            try {
+                const response = await api.get(`/studysets/${id}`);
+                const winners = response.data.winners;
+                if (winners && winners.length > 0) {
+                    const ranked = await Promise.all(
+                        [...winners].map(async (item, index) => ({
+                            rank: index + 1,
+                            // winners are usually stored as usernames; older entries may be user IDs
+                            name: /^[0-9a-f]{24}$/i.test(item.name)
+                                ? ((await getUsername(item.name)) || item.name)
+                                : item.name,
+                            score: item.wins,
+                        }))
+                    );
+                    setRankItems(ranked);
+                    setBoardState('ready');
+                } else {
+                    setBoardState('empty');
+                }
+            } catch (error) {
+                console.error('Failed to fetch leaderboard:', error);
+                setBoardState('error');
+            }
+        };
+        if (id) loadBoard();
+    }, [id]);
 
-        const shuffleFC = () => {
-            console.log('Shuffle button clicked. ');
+    const shuffleFC = () => {
+        if (isShuffled) {
+            setCards(unshuffled);
+        } else {
             const shuffled = [...unshuffled];
             for (let i = shuffled.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i+1));
+                const j = Math.floor(Math.random() * (i + 1));
                 [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
             }
-            if (isShuffled) {
-                setCards(unshuffled);
-            } else {
-                setCards(shuffled);
-            }
-            setIsShuffled(!isShuffled);
-            
-        };
+            setCards(shuffled);
+        }
+        setIsShuffled(!isShuffled);
+    };
+
+    const goCreateFC = () => navigate(`/createflashcard/${user_id}/${id}`);
+    const goBattle = (battle_id) => navigate(`/livebattle/${user_id}/${battle_id}/${id}`);
+
+    const isMe = (name) =>
+        !!currentUser && !!name && name.toLowerCase() === currentUser.toLowerCase();
 
     return (
-        <div className="study-set">
-            <div className="study-set-nav-bar">
-                <div className="studyset-title">
-                    {title}
+        <div className="ss-page">
+            <header className="ss-header">
+                <div className="ss-header__main">
+                    <Link to={`/${user_id}`} className="ss-back"><FaArrowLeft aria-hidden="true" /> Library</Link>
+                    <h1 className="ss-title">{title || 'Study set'}</h1>
                 </div>
-                <div className={`home-buttons ${isMenuOpen ? "show" : ""}`}>
-
-                    <button className="btn-home shuffle-btn" onClick={shuffleFC}> 
-
-                        <FaRandom className="shuffle-icon" />
+                <div className="ss-actions">
+                    <button
+                        type="button"
+                        className={`cc-btn ss-shuffle ${isShuffled ? 'is-on' : ''}`}
+                        onClick={shuffleFC}
+                        disabled={flashcards.length < 2}
+                        aria-pressed={isShuffled}
+                        aria-label="Shuffle cards"
+                        title="Shuffle cards"
+                    >
+                        <FaRandom aria-hidden="true" />
                     </button>
-                    <button className="btn-home" onClick={goCreateFC}>+ Create Flashcard</button>
-                    <button className="btn-home" onClick={() => setShowModal(true)}>Battle</button>
-                    {/* <button className="btn-home" onClick={goSoloReview}>Solo Review Mode</button> */}
+                    <button type="button" className="cc-btn" onClick={goCreateFC}>+ Create flashcard</button>
+                    <button type="button" className="cc-btn cc-btn--violet" onClick={() => setShowModal(true)}>Battle</button>
                 </div>
-                <div className="hamburger-icon" onClick={toggleMenu}>
-                    <span className="hamburger-bar"></span>
-                    <span className="hamburger-bar"></span>
-                    <span className="hamburger-bar"></span>
-                </div>
-            </div>
-            <div className="study-content-container">
-                <div className="flashcard-container">
+            </header>
+
+            <div className="ss-layout">
+                <section className="ss-study" aria-label="Flashcards">
                     {flashcards.length > 0 ? (
                         <FlashcardCarousel cards={flashcards} />
-                    ) : (
-                        <p className='unavailable-message'>No flashcards available yet. Please create some!</p>
-                    )}
-                </div>
-                <div className='leaderboard large-screen-only'>
-                    {leaderboardError ? (
-                        <p className='unavailable-message'>Leaderboard unavailable. Please try again later.</p>
-                    ) : (
-                        <Leaderboard 
-                            title="Leaderboard"
-                            showCrown={true}
-                            rankItems={rankItems}
-                            isLoading={false}
-                            highlightName={currentUser}
-                        />
-                    )}
-                </div>
-                <div className="floating-leaderboard-toggle small-screen-only">
-                    <button
-                        className="crown-button"
-                        onClick={(e) => {
-                            e.stopPropagation(); 
-                            setShowLeaderboard((prev) => !prev);
-                        }}
-                    >
-                         <img src={crownLogo} alt="Crown" className="crown-icon" />
-                    </button>
-
-                    {showLeaderboard && (
-                        <div className="floating-leaderboard" ref={leaderboardRef}>
-                            <Leaderboard 
-                                title="Leaderboard" 
-                                showCrown={false} 
-                                rankItems={rankItems} 
-                                isLoading={false} 
-                                highlightName={currentUser}
-                            />
+                    ) : cardsLoaded ? (
+                        <div className="ss-empty">
+                            <h2>No flashcards yet</h2>
+                            <p>Add your first card to start studying and battling.</p>
+                            <button type="button" className="cc-btn cc-btn--primary" onClick={goCreateFC}>+ Create flashcard</button>
                         </div>
+                    ) : null}
+                </section>
+
+                <aside className="ss-board" aria-label="Leaderboard">
+                    <h2 className="ss-board__title">
+                        <span className="cc-hex ss-board__crown"><FaCrown aria-hidden="true" /></span>
+                        Leaderboard
+                    </h2>
+                    {boardState === 'loading' && <p className="ss-board__msg">Loading...</p>}
+                    {boardState === 'empty' && <p className="ss-board__msg">No battles yet. Win one to take the top spot!</p>}
+                    {boardState === 'error' && <p className="ss-board__msg">Leaderboard unavailable. Please try again later.</p>}
+                    {boardState === 'ready' && (
+                        <ol className="ss-board__list">
+                            {rankItems.map((item) => (
+                                <li
+                                    key={item.rank}
+                                    className={`ss-rank ${isMe(item.name) ? 'is-me' : ''}`}
+                                >
+                                    <span className={`ss-rank__num ss-rank__num--${item.rank <= 3 ? item.rank : 'x'}`}>{item.rank}</span>
+                                    <span className="ss-rank__name">{item.name || 'Unknown'}{isMe(item.name) && ' (you)'}</span>
+                                    <span className="ss-rank__score">{item.score}</span>
+                                </li>
+                            ))}
+                        </ol>
                     )}
-                </div>
+                </aside>
             </div>
+
             <Modal
                 show={showModal}
                 onClose={() => setShowModal(false)}
                 onSubmit={goBattle}
-                title="Lobby Code"
-                bodyText="Enter a Lobby Code to create or join a lobby"
+                title="Lobby code"
+                bodyText="Enter a lobby code to create or join a lobby"
                 inputField={true}
                 cancelText="Cancel"
                 submitText="Enter"
-                placeholder="Enter Lobby code"
-                errorText={lobbyCodeError}
-                onChange={(e) => setLobbyCode(e.target.value)}
+                placeholder="Enter lobby code"
             />
         </div>
     );

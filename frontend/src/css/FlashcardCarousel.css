@@ -1,105 +1,64 @@
-  .flashcard-carousel {
+.fcc { width: 100%; font-family: var(--cc-font-body); }
+.fcc__row {
     display: flex;
     align-items: center;
-    justify-content: center;
-    flex-wrap: nowrap;
-    width: 100%;
-    height: 100%;
-    position: relative;
-    margin-bottom: 20px;
-    min-height: 0; 
-    max-width: 100%;
+    gap: clamp(8px, 2vw, 20px);
+}
+.fcc__viewport { flex: 1; min-width: 0; padding-bottom: 10px; }
+
+.fcc__arrow {
+    all: unset;
     box-sizing: border-box;
-    overflow: hidden;
-  }
-  
-  .flashcard-viewport {
-    width: 70%;
-    min-height: 500px;
-    flex: 1;
-    display: flex;
-    justify-content: center;
+    flex: none;
+    display: inline-flex;
     align-items: center;
-    min-width: 0;
-  }
-  
-  .nav-arrow {
-    background: none;
-    border: none;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
     border-radius: 50%;
-    width: clamp(3rem, 6vw, 6rem);
-    height: clamp(3rem, 6vw, 6rem);    
+    background: var(--cc-panel);
+    color: var(--cc-text);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
     cursor: pointer;
-    color: #d4e5ff;
-    padding: 0 15px;
-    transition: all 0.3s ease;
-    outline: none; 
-    box-shadow: none;
+    transition: transform 0.15s, background 0.15s, color 0.15s;
+}
+.fcc__arrow svg { width: 26px; height: 26px; }
+.fcc__arrow:hover { background: var(--cc-lime); color: var(--cc-ink); transform: translateY(-2px); }
+.fcc__arrow:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.2); }
+.fcc__arrow:focus-visible { outline: 3px solid var(--cc-lime); outline-offset: 3px; }
+
+.fcc__progress {
     display: flex;
-    justify-content: center;
     align-items: center;
-    flex-shrink: 0;   
-  }
-
-    .nav-arrow:focus {
-      outline: none;
-      box-shadow: none;
-    }
-    
-    .nav-arrow:active {
-      outline: none;
-      box-shadow: none;
-    }
-    
-    .nav-arrow:hover {
-      color: #2b4382;
-      transform: scale(1.2);
-    }
-  
-  .progress-indicators {
-    display: flex;
-    gap: 10px;
     justify-content: center;
-  }
-    
-    .indicator {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background-color: #2b4382;
-      cursor: pointer;
-      transition: all 0.3s ease;
-    }
-      
-      .indicator.active {
-        background-color: #d4e5ff;
-        transform: scale(1.2);
-      }
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 18px;
+}
+.fcc__count {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--cc-panel);
+    font-weight: 800;
+    font-size: 0.9rem;
+}
+.fcc__dots { display: flex; align-items: center; gap: 8px; }
+.fcc__dot {
+    all: unset;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.35);
+    cursor: pointer;
+    transition: width 0.2s, background 0.2s;
+}
+.fcc__dot:hover { background: rgba(255, 255, 255, 0.7); }
+.fcc__dot.active { width: 30px; border-radius: 999px; background: var(--cc-lime); }
+.fcc__dot:focus-visible { outline: 3px solid var(--cc-lime); outline-offset: 2px; }
 
-
-
-      @media (max-width: 768px) {
-        .flashcard-carousel {
-          flex-direction: row; 
-          flex-wrap: nowrap;
-          max-width: 100%;
-        }
-      
-        .flashcard-viewport {
-          width: 100%;
-          min-height: 300px;
-        }
-      
-        .nav-arrow {
-          width: 2.5rem;
-          height: 2.5rem;
-          padding: 0;
-          margin: 0;
-        }
-      
-        .nav-arrow svg {
-          width: 1.5rem;
-          height: 1.5rem;
-        }
-      }
-      
+@media (max-width: 600px) {
+    .fcc__row { position: relative; flex-wrap: wrap; justify-content: center; }
+    .fcc__viewport { order: -1; flex: 1 1 100%; }
+    .fcc__arrow { width: 48px; height: 48px; }
+}
