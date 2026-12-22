@@ -1,9 +1,10 @@
 /* Login + Sign up (shared) */
 
 .auth-page {
-  min-height: 100vh;
+  --auth-head: 130px;   /* height of logo + tagline, mirrored below the blocks */
+  height: 100vh;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   text-align: left;
   font-family: var(--cc-font-body);
   color: var(--cc-text);
@@ -15,12 +16,13 @@
 
 /* ----- left: showcase ----- */
 .auth-showcase {
-  flex: 1 1 560px;
+  flex: 1 1 55%;
+  min-width: 0;
   box-sizing: border-box;
-  padding: 44px 56px;
+  padding: clamp(20px, 4vh, 44px) clamp(24px, 4vw, 56px);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: clamp(8px, 2vh, 20px);
   overflow: hidden;
 }
 .auth-tagline {
@@ -31,11 +33,26 @@
   color: var(--cc-muted);
 }
 
-.auth-stage {
+.auth-stage-area {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  margin-bottom: var(--auth-head);
+  display: flex;
+  align-items: center;       /* centre the blocks in the left side */
+  justify-content: center;
+}
+.auth-stage-box {
   position: relative;
+}
+.auth-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 520px;
   height: 560px;
-  margin: 10px 0;
+  transform-origin: top left;
 }
 .auth-cables {
   position: absolute;
@@ -118,14 +135,15 @@
 
 /* ----- right: form ----- */
 .auth-form-wrap {
-  flex: 1 1 440px;
+  flex: 1 1 45%;
+  min-width: 0;
   box-sizing: border-box;
-  padding: 48px 32px;
+  padding: 32px;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow-y: auto;          /* only the form side may scroll on very short screens */
 }
 .auth-form {
+  margin: auto;
   width: 100%;
   max-width: 430px;
   box-sizing: border-box;
@@ -251,24 +269,66 @@
   color: var(--cc-lime);
 }
 
-@media (max-width: 1180px) {
+/* Short screens: tighter form so even Sign up fits without scrolling */
+@media (min-width: 900px) and (max-height: 820px) {
   .auth-page {
+    --auth-head: 62px;
+  }
+  .auth-tagline {
+    display: none;
+  }
+  .auth-form-wrap {
+    padding: 16px 32px;
+  }
+  .auth-form {
+    padding: 22px 28px;
+    gap: 12px;
+  }
+  .auth-form__head h1 {
+    font-size: 28px;
+  }
+  .auth-form__head p {
+    font-size: 14px;
+  }
+  .auth-form .cc-input {
+    height: 42px;
+  }
+  .auth-form .cc-field {
+    gap: 6px;
+  }
+  .auth-submit {
+    min-height: 46px;
+  }
+}
+@media (min-width: 900px) and (max-height: 680px) {
+  .auth-rules {
+    display: none;
+  }
+}
+
+/* Tablets in portrait and phones: logo on top, form below, blocks hidden */
+@media (max-width: 899px) {
+  .auth-page {
+    height: auto;
+    min-height: 100vh;
+    flex-wrap: wrap;
     align-content: flex-start;
   }
-  .auth-stage {
+  .auth-stage-area,
+  .auth-tagline {
     display: none;
   }
   .auth-showcase {
     flex-basis: 100%;
     padding: 28px 24px 0;
   }
-  .auth-tagline {
-    display: none;
-  }
   .auth-form-wrap {
     flex-basis: 100%;
+    overflow: visible;
     padding: 24px 16px 48px;
-    align-items: flex-start;
+  }
+  .auth-form {
+    margin: 0 auto;
   }
 }
 @media (max-width: 480px) {
