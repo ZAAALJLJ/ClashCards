@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { Link } from "react-router-dom";
 import '../css/Modal.css';
 
-const Modal = ({ 
-  show, 
+const ModalInner = ({ 
   onClose, 
   onSubmit, 
   title, 
@@ -17,19 +16,14 @@ const Modal = ({
   client_id, 
   errorText
 }) => {
-    if (!show) return null;
     const [inputValue, setInputValue] = useState('');
-    const [inputError, setInputError] = useState(false);
     const [isReady, setIsReady] = useState(false);
 
     const handleSubmit = (e) => {
         e.preventDefault();
         if (inputField && !inputValue.trim()) {
-            
-            setInputError(true);
+            return;
         } else {
-            
-            setInputError(false);
             if (inputField) {
                 onSubmit(inputValue);
                 setInputValue('');
@@ -50,8 +44,6 @@ const Modal = ({
         }
     };
 
-    if (!show) return null;
-
     return (
         <div 
             className="modal-overlay" 
@@ -71,6 +63,7 @@ const Modal = ({
                     <form onSubmit={handleSubmit}>
                         <input
                             type="text"
+                            autoFocus
                             placeholder={placeholder || "Enter study set name"} 
                             value={inputValue}
                             onChange={(e) => {
@@ -78,7 +71,6 @@ const Modal = ({
                                 if (onChange) onChange(e.target.value); // Notify parent
                             }}     
                             onKeyDown={handleKeyDown}                   
-                            required
                         />
                     </form>
                 )}
@@ -138,5 +130,9 @@ const Modal = ({
         </div>
     );
 };
+
+// Hooks must not come after an early return, so the open/closed check lives
+// in this wrapper and the form state resets every time the modal opens.
+const Modal = (props) => (props.show ? <ModalInner {...props} /> : null);
 
 export default Modal;

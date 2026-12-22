@@ -1,41 +1,43 @@
 import React from "react";
-import { FaBook } from "react-icons/fa";
-import { GiApothecary } from "react-icons/gi";
-import { Link } from "react-router-dom";
+import { FaBook, FaBolt, FaSignOutAlt } from "react-icons/fa";
 import { CgProfile } from "react-icons/cg";
-import { FaSignOutAlt } from "react-icons/fa";
+import { Link, NavLink } from "react-router-dom";
 import "../css/Sidebar.css";
 
-function Sidebar({user_id}) {
-  console.log("From SIDEBAR:", user_id);
-  return <nav className="sidebar">
-    <div className="sidebar-brand">
-      <Link to={`/${user_id}`}>
-        <GiApothecary className="logo-icon"/>
-      </Link>
-    </div>
-    <div className="sidebar-links">
-      <Link to={`/${user_id}`} className="nav-link">
-        <FaBook className="brand-icon"/>
-        <div className="icon-title">
-          Library
-        </div>
-      </Link>
-      <Link to={`/profile/${user_id}`} className="nav-link">
-        <CgProfile className="brand-icon"/>
-        <div className="icon-title">
-            Profile
-        </div>
-      </Link>
-      <Link to='/' className="nav-link">
-      <FaSignOutAlt className="brand-icon"/>
-        <div className="icon-title">
-            Logout
-        </div>
-      </Link>
-    </div>
+function Sidebar({ user_id }) {
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem('user');
+    } catch {
+      /* storage not available, nothing to clear */
+    }
+  };
 
-  </nav>
+  const navClass = ({ isActive }) => `nav-link${isActive ? ' active' : ''}`;
+
+  return (
+    <nav className="sidebar" aria-label="Main">
+      <div className="sidebar-brand">
+        <Link to={`/${user_id}`} aria-label="ClashCards home" className="cc-hex sidebar-mark">
+          <FaBolt />
+        </Link>
+      </div>
+      <div className="sidebar-links">
+        <NavLink to={`/${user_id}`} end className={navClass}>
+          <FaBook className="brand-icon" />
+          <span className="icon-title">Library</span>
+        </NavLink>
+        <NavLink to={`/profile/${user_id}`} className={navClass}>
+          <CgProfile className="brand-icon" />
+          <span className="icon-title">Profile</span>
+        </NavLink>
+        <Link to="/login" className="nav-link nav-link--logout" onClick={handleLogout}>
+          <FaSignOutAlt className="brand-icon" />
+          <span className="icon-title">Log out</span>
+        </Link>
+      </div>
+    </nav>
+  );
 }
 
 export default Sidebar;

@@ -3,6 +3,7 @@
    Switch to dark mode by setting  <html data-theme="dark">  */
 
 :root {
+    --cc-sidebar-w: 100px;
   --cc-font-head: 'Fredoka', 'Nunito', system-ui, sans-serif;
   --cc-font-body: 'Nunito', system-ui, sans-serif;
 

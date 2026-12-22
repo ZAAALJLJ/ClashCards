@@ -1,6 +1,6 @@
 import StudySetCard from "../components/StudySetCard";
-import { useState, useEffect, use } from "react";
-import'../css/Home.css';
+import { useState, useEffect } from "react";
+import '../css/Library.css';
 import api from '../api'
 import Modal from '../components/Modal.jsx';
 import { Doughnut } from 'react-chartjs-2';
@@ -11,14 +11,9 @@ Chart.register(ArcElement, Tooltip, Legend);
 
 function Home () {
   const { user_id } = useParams('');
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [studyset_to_add, setStudyset] = useState({owner_ids: [user_id], title: '', winners: []});
   const [chartWinrate, setChartData] = useState();
  
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
-
   const [userStats, setUserStats] = useState({
     wins: 0,
     lose: 0,
@@ -80,14 +75,12 @@ function Home () {
   const [showModalAdd, setShowModalAdd] = useState(false);
   const [owner_add, setAddOwner] = useState('');
   const [addStudySetError, setAddStudySetError] = useState('');
-  const [errorText, setErrorText] = useState('');
 
 
   // GET studysets
   const fetchSets = async () => {
     try {
       const response = await api.get(`/all_studysets/${user_id}`);
-      console.log('Fetched sets:', response.data);
 
       // flashcardCount: ..... { id: 2, title: "Study Set 2", flashcardCount: 35 }
 
@@ -112,7 +105,6 @@ function Home () {
   // CREATE studysets
   const createStudySet = async () => {
     try {
-        console.log('This the problem: ', studyset_to_add);
         await api.post('/studysets/', studyset_to_add);
         setStudyset({owner_ids: [user_id], title: '', winners: []});
         fetchSets();
@@ -124,7 +116,6 @@ function Home () {
   // CREATE studysets
   const addStudySet = async (id) => {
     try {
-        console.log("MAY ID SA STUDSET:", id);
         const response = await api.get(`/studysets/${id}`);
         if (!response.data) {
           alert("Study set doesn't exist.");
@@ -148,14 +139,12 @@ function Home () {
   }
 
   //api call for study set creation
-  const handleCreateStudySet = async (name) => {
+  const handleCreateStudySet = async () => {
     createStudySet();
     fetchSets();
     setTimeout(() => {
-      console.log("Study set created successfully: ", { name });
-      console.log("Creating study set with name:", studyset_to_add.title); 
       setShowModal(false);
-    }, 1000); 
+    }, 1000);
   };
   
 
@@ -169,7 +158,7 @@ function Home () {
           userStats.lose,
         ],
         // , '#0096c7', '#41b8d5'
-        backgroundColor: ['#6ce5e8', '#0077b6'],
+        backgroundColor: ['#CDEB5B', '#F28A55'],
         borderWidth: 0, 
         borderRadius: 25,
         spacing: -50,
@@ -203,59 +192,66 @@ function Home () {
   ? Math.round((realStats.wins / (realStats.wins + realStats.lose)) * 100)
   : 50; // Default to 50% if no data
 
+  const hasBattles = realStats.wins !== 0 || realStats.lose !== 0;
+
   return (
-    <div className = "home-page">
-      <div className="nav-bar">
-        <div className = "page-title">
-          Library
+    <div className="lib-page">
+      <header className="lib-header">
+        <div>
+          <h1 className="lib-title">Your library</h1>
+          <p className="lib-subtitle">
+            {studysets.length} study set{studysets.length === 1 ? '' : 's'}
+          </p>
         </div>
-        <div className={`home-buttons ${isMenuOpen ? "show" : ""}`}>
-          <button className="btn-home" onClick={() => setShowModalAdd(true)}>+ Add Existing</button>
-          <button className="btn-home" onClick={() => setShowModal(true)}>
-            + Flashcard Set
+        <div className="lib-actions">
+          <button type="button" className="cc-btn" onClick={() => setShowModalAdd(true)}>
+            Add existing
+          </button>
+          <button type="button" className="cc-btn cc-btn--primary" onClick={() => setShowModal(true)}>
+            + New flashcard set
           </button>
         </div>
+      </header>
 
-        <div className="hamburger-icon" onClick={toggleMenu}>
-          <span className="hamburger-bar"></span>
-          <span className="hamburger-bar"></span>
-          <span className="hamburger-bar"></span>
-        </div>
-      </div>
-      <div className="content-container">
-        <div className="study-card-container">
-          {studysets.map(studysets => (
-            <StudySetCard key={studysets.id} userID={user_id} props={studysets} refreshSets = {fetchSets}/>
+      <div className="lib-layout">
+        <section className="lib-grid" aria-label="Study sets">
+          {studysets.length === 0 && (
+            <div className="lib-empty">
+              <h2>No study sets yet</h2>
+              <p>Create one or add an existing set with its ID to get started.</p>
+            </div>
+          )}
+          {studysets.map((set) => (
+            <StudySetCard key={set.id} userID={user_id} props={set} refreshSets={fetchSets} />
           ))}
-        </div>
-        <div className="stats-container">
-          <div className="chart-container">
-            {realStats.wins === 0 && realStats.lose === 0 ? (
-              <div className="no-data-message">
-                <p>No data available.</p>
-                <p>Complete a battle to view your stats!</p>
-              </div>
-            ) : (
-              <>
+        </section>
+
+        <aside className="lib-stats" aria-label="Battle record">
+          <h2>Battle record</h2>
+          {hasBattles ? (
+            <>
+              <div className="lib-chart">
                 <Doughnut data={chartData} options={chartOptions} />
-                <div className="chart-center">
-                  {winRate}%
-                </div>
-              </>
-            )}
-        </div>
-        {realStats.wins !== 0 || realStats.lose !== 0 ? (
-          <div className="chart-legend-container">
-            {Object.keys(userStats).map((stat, index) => (
-              <div className="legend-details-container" key={stat}>
-                <div className="legend-colour" style={{ backgroundColor: chartData.datasets[0].backgroundColor[index] }}></div>
-                <div className="legend-label"> {stat.split(/(?=[A-Z])/).map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}</div>
-                <div className="legend-percentage">{realStats[stat]}</div>
+                <div className="lib-chart__center">{winRate}%</div>
               </div>
-            ))}
-          </div>
-        ) : null}
-        </div>
+              <div className="lib-legend">
+                <div className="lib-legend__item">
+                  <span className="lib-legend__dot" style={{ background: '#CDEB5B' }} />
+                  Wins {realStats.wins}
+                </div>
+                <div className="lib-legend__item">
+                  <span className="lib-legend__dot" style={{ background: '#F28A55' }} />
+                  Lose {realStats.lose}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="lib-chart-empty">
+              <p>No data available.</p>
+              <p>Complete a battle to view your stats!</p>
+            </div>
+          )}
+        </aside>
       </div>
       <Modal
           show={showModal}
