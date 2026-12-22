@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { FaDownload } from 'react-icons/fa';
-import '../css/Profile.css';
+import '../css/ProfilePage.css';
 import defaultProfilePic from '../assets/fallback-profile-image.jpg';
 import ProgressBarStatistics from '../components/ProgressBarStatistics.jsx';
 import RadarChart from '../components/RadarChart.jsx';
@@ -93,105 +93,85 @@ function Profile() {
     const handleImageError = (e) => {
         e.target.onerror = null;
         e.target.src = defaultProfilePic;
-        e.target.className = "profile-pic fallback-pic";
+        e.target.className = "pf-avatar__img";
     };
 
     const downloadPDF = () => {
         const input = statsRef.current;
-        const originalBackground = input.style.backgroundColor;
+        if (!input) return;
+        // paint the PDF with the panel's own theme colour
+        const background = getComputedStyle(input).backgroundColor;
 
-        input.style.backgroundColor = '#11234b';
-
-        html2canvas(input, { scale: 2 }).then((canvas) => {
+        html2canvas(input, { scale: 2, backgroundColor: background }).then((canvas) => {
             const imgData = canvas.toDataURL('image/png');
             const pdf = new jsPDF('p', 'mm', 'a4');
             const pdfWidth = pdf.internal.pageSize.getWidth();
             const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
             pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
             pdf.save('profile-stats.pdf');
-
-            input.style.backgroundColor = originalBackground;
         });
     };
 
     if (!isLoading && !profile) {
         return (
-            <div className="profile-page">
-                <div className="profile-nav-bar">
-                    <div className="profile-title">Profile</div>
-                </div>
-                <div className="profile-content">Could not load this profile.</div>
+            <div className="pf-page">
+                <h1 className="pf-title">Profile</h1>
+                <div className="pf-panel pf-error">Could not load this profile.</div>
             </div>
         );
     }
 
+    const statColors = ['lime', 'violet', 'pink', 'orange', 'green'];
+
     return (
-        <div className="profile-page">
-            <div className="profile-nav-bar">
-                <div className="profile-title">
-                    Profile
-                </div>
-            </div>
-            <div className='profile-content'>
-                <div className="profile-info-container">
-                    <div className='user-profile-container'>
-                        <div className='user-profile'>
-                            <div className='profile-pic-container'>
-                                {isLoading ? (
-                                    <div className="skeleton" style={{ width: '100%', height: '100%', borderRadius: '50%' }}>
-                                        <div className="skeleton-shimmer" />
-                                    </div>
-                                ) : (
-                                    <img
-                                        src={profile.profilePic}
-                                        alt={`${profile.username}'s profile`}
-                                        className="profile-pic"
-                                        onError={handleImageError}
-                                    />
-                                )}
-                            </div>
-                            <div className='username-display'>
-                                {isLoading ? (
-                                    <div className="skeleton" style={{ width: '60%', height: '20px', borderRadius: '4px', marginTop: '1rem' }}>
-                                        <div className="skeleton-shimmer" />
-                                    </div>
-                                ) : (
-                                    <h2>{profile.title}</h2>
-                                )}
-                            </div>
-                        </div>
-                        <div className='user-details-container'>
-                            {[
-                                { label: 'Name', content: profile?.username },
-                                { label: 'Email', content: profile?.email }
-                            ].map(({ label, content }) => (
-                                <div className='user-info-container' key={label}>
-                                    <span className='user-details-label'>{label}</span>
-                                    {isLoading ? (
-                                        <div className="skeleton" style={{ width: '80%', height: '16px', marginTop: '0.5rem' }}>
-                                            <div className="skeleton-shimmer" />
-                                        </div>
-                                    ) : (
-                                        <span className='user-detail-content'>{content}</span>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
+        <div className="pf-page">
+            <h1 className="pf-title">Profile</h1>
+
+            <div className="pf-layout">
+                <section className="pf-panel pf-identity" aria-label="Player info">
+                    <div className="pf-avatar">
+                        {isLoading ? (
+                            <div className="pf-skel pf-skel--circle" />
+                        ) : (
+                            <img
+                                src={profile.profilePic}
+                                alt={`${profile.username}'s profile`}
+                                className="pf-avatar__img"
+                                onError={handleImageError}
+                            />
+                        )}
                     </div>
-                </div>
-                <div className="profile-stats" ref={statsRef}>
-                    <div className='stats-label-container'>
-                        <span className='profile-stats-label'>Performance Statistics</span>
-                        <button onClick={downloadPDF} className="download-btn" aria-label="Download PDF">
-                            <FaDownload size={20} />
+
+                    {isLoading ? (
+                        <div className="pf-skel pf-skel--chip" />
+                    ) : (
+                        <span className="pf-rank">{profile.title}</span>
+                    )}
+
+                    <dl className="pf-details">
+                        {[
+                            { label: 'Name', content: profile?.username },
+                            { label: 'Email', content: profile?.email },
+                        ].map(({ label, content }) => (
+                            <div className="pf-detail" key={label}>
+                                <dt>{label}</dt>
+                                <dd>{isLoading ? <span className="pf-skel pf-skel--line" /> : content}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </section>
+
+                <section className="pf-panel pf-stats" ref={statsRef} aria-label="Performance statistics">
+                    <div className="pf-stats__head">
+                        <h2>Performance statistics</h2>
+                        <button type="button" onClick={downloadPDF} className="cc-btn pf-download" aria-label="Download PDF" title="Download as PDF">
+                            <FaDownload aria-hidden="true" /> PDF
                         </button>
                     </div>
 
-                    <div className='user-chart-container'>
+                    <div className="pf-chart">
                         {isLoading ? (
-                            <div className="skeleton" style={{ height: '200px', width: '200px' }}>
-                                <div className="skeleton-shimmer"></div>
-                            </div>
+                            <div className="pf-skel pf-skel--circle pf-skel--chart" />
                         ) : (
                             <RadarChart
                                 userData={profile.progressArr}
@@ -200,23 +180,23 @@ function Profile() {
                             />
                         )}
                     </div>
-                    <div className='user-statistics-progress'>
+
+                    <ul className="pf-bars">
                         {fullLabels.map((label, i) => (
-                            <div className='statistics-container' key={label}>
-                                <div className='progress-bar-label'>{label}:</div>
-                                <div className='progress-bar-container'>
-                                    {isLoading ? (
-                                        <div className="skeleton progress-skeleton">
-                                            <div className="skeleton-shimmer"></div>
-                                        </div>
-                                    ) : (
-                                        <ProgressBarStatistics progressPercentage={profile.progressArr[i]} />
-                                    )}
-                                </div>
-                            </div>
+                            <li className="pf-bar" key={label}>
+                                <span className="pf-bar__label">{label}</span>
+                                {isLoading ? (
+                                    <span className="pf-skel pf-skel--line pf-bar__skel" />
+                                ) : (
+                                    <>
+                                        <ProgressBarStatistics progressPercentage={profile.progressArr[i]} color={statColors[i]} />
+                                        <span className="pf-bar__value">{profile.progressArr[i]}%</span>
+                                    </>
+                                )}
+                            </li>
                         ))}
-                    </div>
-                </div>
+                    </ul>
+                </section>
             </div>
         </div>
     );

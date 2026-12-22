@@ -11,10 +11,11 @@ const RadarChart = ({ userData, labels, fullLabels }) => {
       {
         label: 'Performance',
         data: userData,
-        backgroundColor: 'rgba(108, 229, 232, 0.6)', 
-        borderColor: '#6ce5e8', 
-        borderWidth: 2,
-        pointBackgroundColor: '#6ce5e8',
+        backgroundColor: 'rgba(205, 235, 91, 0.45)', 
+        borderColor: '#CDEB5B', 
+        borderWidth: 3,
+        pointRadius: 4,
+        pointBackgroundColor: '#CDEB5B',
       },
     ],
   };
@@ -44,7 +45,7 @@ const RadarChart = ({ userData, labels, fullLabels }) => {
         angleLines: { 
             display: true, 
             lineWidth: 2, 
-            color: 'rgba(255, 255, 255, 0.2)',  
+            color: 'rgba(255, 255, 255, 0.25)',  
             borderDash: [5, 5], 
         },
         suggestedMin: 0,
@@ -52,7 +53,8 @@ const RadarChart = ({ userData, labels, fullLabels }) => {
         ticks: {
             stepSize: 20,
             backdropColor: 'transparent',
-            color: '#ffffff'
+            color: '#ffffff',
+            font: { family: 'Nunito, system-ui, sans-serif', weight: 700 }
         },
         grid: {
             color: 'rgba(255, 255, 255, 0.2)',
@@ -60,7 +62,9 @@ const RadarChart = ({ userData, labels, fullLabels }) => {
         pointLabels: {
             color: '#ffffff',
             font: {
-                size: 14
+                size: 14,
+                family: 'Fredoka, Nunito, system-ui, sans-serif',
+                weight: 600
           }
         }
       }
