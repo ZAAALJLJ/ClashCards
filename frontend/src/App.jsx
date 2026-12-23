@@ -7,7 +7,6 @@ import SignUp from './pages/SignUp'
 import Profile from './pages/Profile'
 import StudySet from './pages/StudySet'
 import Sidebar from './components/Sidebar'
-import SoloReview from './pages/SoloReview'
 import LiveBattle from './pages/LiveBattle'
 import BattleResult from './pages/BattleResult'
 import CreateFlashcard from './pages/CreateFlashcard'
@@ -17,7 +16,7 @@ function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const [showContent, setShowContent] = useState(false);
-  const hideSidebarRoutes = ['/login', '/signup', '/livebattle', '/battleresult', '/soloreview', '/test'];
+  const hideSidebarRoutes = ['/login', '/signup', '/livebattle', '/battleresult'];
   const currentPath = location.pathname.toLowerCase();
   const shouldHideSidebar = hideSidebarRoutes.some(
     (route) => currentPath === route || currentPath.startsWith(route + '/')
@@ -49,7 +48,6 @@ function App() {
           <Route path='/signup' element={<SignUp/>} />
           <Route path='/profile/:user_id' element={<ProtectedRoute><Profile/></ProtectedRoute>}/>
           <Route path='/studyset/:user_id/:id' element={<ProtectedRoute><StudySet/></ProtectedRoute>}/>
-          {/* <Route path='/soloreview/:studyset_id' element={<SoloReview/>}/> */}
           <Route path='/livebattle/:user_id/:battle_id/:livebattle_id' element={<ProtectedRoute><LiveBattle/></ProtectedRoute>}/>
           <Route path='/battleresult' element={<ProtectedRoute><BattleResult/></ProtectedRoute>}/>
           <Route path='/createflashcard/:user_id/:studyset_id' element={<ProtectedRoute><CreateFlashcard/></ProtectedRoute>}/>

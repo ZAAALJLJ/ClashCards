@@ -118,8 +118,7 @@ function Home () {
     try {
         const response = await api.get(`/studysets/${id}`);
         if (!response.data) {
-          alert("Study set doesn't exist.");
-          console.log("Studyset doesn't exist");
+          setAddStudySetError("This study set doesn't exist.");
           return;
         }
 
