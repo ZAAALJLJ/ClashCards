@@ -215,3 +215,16 @@
     .lb-answer__row { flex-direction: column; }
     .lb-send { min-height: 46px; }
 }
+/* empty / loading states */
+.lb-page--center { display: flex; align-items: center; justify-content: center; text-align: center; }
+.lb-notice {
+    width: 100%;
+    max-width: 460px;
+    padding: 32px 28px;
+    border-radius: 30px;
+    background: var(--cc-panel);
+    box-shadow: 0 10px 0 rgba(0, 0, 0, 0.18);
+}
+.lb-notice__title { margin: 0 0 10px; font-family: var(--cc-font-head); font-size: 1.7rem; }
+.lb-notice__text { margin: 0 0 22px; color: var(--cc-muted); font-weight: 700; }
+.lb-page--center > .lb-notice__text { margin: 0; font-size: 1.2rem; }

@@ -20,7 +20,7 @@ function LiveBattle (){
     const client_id = user_id;
 
     const title = useStudysetTitle(livebattle_id);
-    const flashcards = useCards(livebattle_id);
+    const { cards: flashcards, status: cardsStatus } = useCards(livebattle_id);
     const [rankItems, setRankItems] = useState([]);
     const rankItemsRef = useRef([]);
     rankItemsRef.current = rankItems; // always holds the latest leaderboard
@@ -405,8 +405,36 @@ const handleLeaveBattle = () => {
         return () => window.removeEventListener("keydown", handleEsc);
       }, []);
 
+    if (cardsStatus === 'loading') {
+        return (
+            <div className='lb-page lb-page--center'>
+                <p className='lb-notice__text'>Loading flashcards...</p>
+            </div>
+        );
+    }
+
     if (flashcards.length === 0) {
-        return <div>Loading flashcards...</div>;
+        return (
+            <div className='lb-page lb-page--center'>
+                <div className='lb-notice'>
+                    <h1 className='lb-notice__title'>
+                        {cardsStatus === 'error' ? "Couldn't load this set" : 'This set has no cards yet'}
+                    </h1>
+                    <p className='lb-notice__text'>
+                        {cardsStatus === 'error'
+                            ? 'Something went wrong while loading the flashcards. Please try again.'
+                            : 'Add at least one flashcard before starting a battle.'}
+                    </p>
+                    <button
+                        type='button'
+                        className='cc-btn cc-btn--primary'
+                        onClick={() => navigate(`/studyset/${user_id}/${livebattle_id}`)}
+                    >
+                        Back to study set
+                    </button>
+                </div>
+            </div>
+        );
     }
 
     const updateRight = async () => {

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import api from "../api";
 
-// Loads the flashcards of a study set. Returns [] until they arrive.
+// Loads the flashcards of a study set.
+// Returns { cards, status } where status is 'loading', 'ready' or 'error'.
 const useCards = (studyset_id) => {
-    const [flashcards, setFlashcards] = useState([]);
+    const [state, setState] = useState({ cards: [], status: 'loading' });
 
     useEffect(() => {
         if (!studyset_id) return;
@@ -12,9 +13,10 @@ const useCards = (studyset_id) => {
         const fetchCards = async () => {
             try {
                 const response = await api.get(`/flashcards/${studyset_id}`);
-                if (!cancelled) setFlashcards(response.data);
+                if (!cancelled) setState({ cards: response.data, status: 'ready' });
             } catch (error) {
                 console.error('Error fetching cards:', error);
+                if (!cancelled) setState({ cards: [], status: 'error' });
             }
         };
 
@@ -22,7 +24,7 @@ const useCards = (studyset_id) => {
         return () => { cancelled = true; };
     }, [studyset_id]);
 
-    return flashcards;
+    return state;
 };
 
 export default useCards;
