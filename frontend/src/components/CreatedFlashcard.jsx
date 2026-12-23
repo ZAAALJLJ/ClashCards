@@ -1,23 +1,17 @@
-import '../css/CreatedFlashcard.css'
+import '../css/CreateCardPage.css';
 
-function CreatedFlashcard (prop) {
-
-    // CLICK test
-    const createdCLicked = () => {
-        prop.sendDataToParent({
-            id: prop.card.id,
-            question: prop.card.question,
-            answer: prop.card.answer
-          });
-      };
-
+function CreatedFlashcard({ card, selected, sendDataToParent }) {
     return (
-        <div className="created-component" onClick={createdCLicked} style={{ cursor: 'pointer' }}>
-            <div className="created-question">{prop.card.question}</div>
-            <hr className='created-divider'/>
-            <div className="created-answer">{prop.card.answer}</div>
-        </div>
-    )
+        <button
+            type="button"
+            className={`cf-item ${selected ? 'is-selected' : ''}`}
+            aria-pressed={selected}
+            onClick={() => sendDataToParent({ id: card.id, question: card.question, answer: card.answer })}
+        >
+            <span className="cf-item__q">{card.question}</span>
+            <span className="cf-item__a">{card.answer}</span>
+        </button>
+    );
 }
 
- export default CreatedFlashcard;
+export default CreatedFlashcard;
