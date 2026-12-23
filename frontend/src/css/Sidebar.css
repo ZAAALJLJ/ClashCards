@@ -66,8 +66,15 @@
     background: rgba(205, 235, 91, 0.16);
     color: var(--cc-lime);
 }
-.nav-link--logout {
+.nav-link--theme {
     margin-top: auto;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+.nav-link--logout {
+    margin-top: 0;
 }
 
 .brand-icon {
@@ -108,7 +115,7 @@
         flex: 1;
         padding: 8px 4px;
     }
-    .nav-link--logout {
+    .nav-link--theme {
         margin-top: 0;
     }
 
