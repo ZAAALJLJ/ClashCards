@@ -11,6 +11,7 @@ import SoloReview from './pages/SoloReview'
 import LiveBattle from './pages/LiveBattle'
 import BattleResult from './pages/BattleResult'
 import CreateFlashcard from './pages/CreateFlashcard'
+import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
   const location = useLocation();
@@ -43,15 +44,15 @@ function App() {
       {!shouldHideSidebar && <Sidebar user_id={extractUserId(location.pathname)}/>} 
       <main className='main-content'>
         <Routes>
-          <Route path='/:user_id' element={<Home/>}/>
+          <Route path='/:user_id' element={<ProtectedRoute><Home/></ProtectedRoute>}/>
           <Route path='/login' element={<Login/>} />
           <Route path='/signup' element={<SignUp/>} />
-          <Route path='/profile/:user_id' element={<Profile/>}/>
-          <Route path='/studyset/:user_id/:id' element={<StudySet/>}/>
+          <Route path='/profile/:user_id' element={<ProtectedRoute><Profile/></ProtectedRoute>}/>
+          <Route path='/studyset/:user_id/:id' element={<ProtectedRoute><StudySet/></ProtectedRoute>}/>
           {/* <Route path='/soloreview/:studyset_id' element={<SoloReview/>}/> */}
-          <Route path='/livebattle/:user_id/:battle_id/:livebattle_id' element={<LiveBattle/>}/>
-          <Route path='/battleresult' element={<BattleResult/>}/>
-          <Route path='/createflashcard/:user_id/:studyset_id' element={<CreateFlashcard/>}/>
+          <Route path='/livebattle/:user_id/:battle_id/:livebattle_id' element={<ProtectedRoute><LiveBattle/></ProtectedRoute>}/>
+          <Route path='/battleresult' element={<ProtectedRoute><BattleResult/></ProtectedRoute>}/>
+          <Route path='/createflashcard/:user_id/:studyset_id' element={<ProtectedRoute><CreateFlashcard/></ProtectedRoute>}/>
         </Routes>
       </main>
     </div>
