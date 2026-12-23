@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdDelete, MdContentCopy } from 'react-icons/md';
-import '../css/StudySetCard.css'; // legacy file: CreateFlashcard still uses its .card-btn
 import '../css/Library.css';
 import Modal from './Modal';
 import api from '../api';
