@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import '../css/SoloReview.css'
-import getStudysetTitle from '../services/getStudysetTitle';
+import useStudysetTitle from '../hooks/useStudysetTitle';
 import { useParams } from 'react-router-dom';
 
 function SoloReview (){
     const { studyset_id } = useParams();
-    const title = getStudysetTitle(studyset_id);
+    const title = useStudysetTitle(studyset_id);
 
     return(
         <div className='solo-review-page'>
