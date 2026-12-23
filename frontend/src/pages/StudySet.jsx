@@ -19,6 +19,7 @@ function StudySet() {
     const [boardState, setBoardState] = useState('loading'); // loading | ready | empty | error
     const [cardsLoaded, setCardsLoaded] = useState(false);
     const [showModal, setShowModal] = useState(false);
+    const [cardIndex, setCardIndex] = useState(0);
 
     const getUsername = async (user) => {
         try {
@@ -99,6 +100,7 @@ function StudySet() {
             setCards(shuffled);
         }
         setIsShuffled(!isShuffled);
+        setCardIndex(0);
     };
 
     const goCreateFC = () => navigate(`/createflashcard/${user_id}/${id}`);
@@ -106,6 +108,12 @@ function StudySet() {
 
     const isMe = (name) =>
         !!currentUser && !!name && name.toLowerCase() === currentUser.toLowerCase();
+
+    const myPlace = rankItems.find((item) => isMe(item.name));
+    const jumpToCard = (i) => {
+        setCardIndex(i);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
     return (
         <div className="ss-page">
@@ -134,7 +142,40 @@ function StudySet() {
             <div className="ss-layout">
                 <section className="ss-study" aria-label="Flashcards">
                     {flashcards.length > 0 ? (
-                        <FlashcardCarousel cards={flashcards} />
+                        <>
+                            <FlashcardCarousel cards={flashcards} index={Math.min(cardIndex, flashcards.length - 1)} onIndexChange={setCardIndex} />
+
+                            <div className="ss-tiles">
+                                <div className="ss-tile ss-tile--lime">
+                                    <span className="ss-tile__num">{flashcards.length}</span>
+                                    <span className="ss-tile__label">Cards in this set</span>
+                                </div>
+                                <div className="ss-tile ss-tile--pink">
+                                    <span className="ss-tile__num">{rankItems.length}</span>
+                                    <span className="ss-tile__label">Players on the leaderboard</span>
+                                </div>
+                                <div className="ss-tile ss-tile--orange">
+                                    <span className="ss-tile__num">{myPlace ? `#${myPlace.rank}` : '-'}</span>
+                                    <span className="ss-tile__label">{myPlace ? `Your rank (${myPlace.score} wins)` : 'Win a battle to get ranked'}</span>
+                                </div>
+                            </div>
+
+                            <h2 className="ss-all__title">All cards</h2>
+                            <div className="ss-all">
+                                {flashcards.map((card, i) => (
+                                    <button
+                                        type="button"
+                                        key={card.id || i}
+                                        className={`ss-mini ${i === cardIndex ? 'is-active' : ''}`}
+                                        onClick={() => jumpToCard(i)}
+                                        aria-label={`Go to card ${i + 1}`}
+                                    >
+                                        <span className="ss-mini__num">{i + 1}</span>
+                                        <span className="ss-mini__q">{card.question}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </>
                     ) : cardsLoaded ? (
                         <div className="ss-empty">
                             <h2>No flashcards yet</h2>

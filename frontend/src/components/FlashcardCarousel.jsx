@@ -3,8 +3,14 @@ import Flashcard from './Flashcard';
 import { getVisibleIndices } from '../utils/progressHelpers';
 import '../css/FlashcardCarousel.css';
 
-function FlashcardCarousel({ cards }) {
-  const [currentIndex, setCurrentIndex] = useState(0);
+// `index` and `onIndexChange` are optional: pass them to let the page control which card shows.
+function FlashcardCarousel({ cards, index: controlledIndex, onIndexChange }) {
+  const [innerIndex, setInnerIndex] = useState(0);
+  const currentIndex = controlledIndex ?? innerIndex;
+  const setCurrentIndex = (value) => {
+    setInnerIndex(value);
+    onIndexChange?.(value);
+  };
 
   // if the list shrinks or is reshuffled, never point past the end
   const index = Math.min(currentIndex, cards.length - 1);
