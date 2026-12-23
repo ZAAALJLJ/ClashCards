@@ -182,3 +182,11 @@
     transition: none;
   }
 }
+
+
+/* The Vite starter styles draw a browser focus ring on every clicked button.
+   Hide it for mouse clicks; keyboard users still get each component's own ring. */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none;
+}
