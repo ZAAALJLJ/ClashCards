@@ -5,8 +5,8 @@ import '../css/LiveBattle.css';
 import Modal from '../components/Modal.jsx';
 import BattleTimer from '../components/BattleTimer'; 
 import Confetti from 'react-confetti';
-import getStudysetTitle from '../services/getStudysetTitle';
-import getCards from '../services/getCards.js';
+import useStudysetTitle from '../hooks/useStudysetTitle';
+import useCards from '../hooks/useCards';
 import { updateRanking } from '../services/updateRanking.js';
 import { getUpdatedScoreList } from '../services/getUpdatedScoreList.js';
 import { getVisibleIndices } from '../utils/progressHelpers';
@@ -19,8 +19,8 @@ function LiveBattle (){
     const { user_id, livebattle_id, battle_id  } = useParams('');
     const client_id = user_id;
 
-    const title = getStudysetTitle(livebattle_id);
-    const flashcards = getCards(livebattle_id);
+    const title = useStudysetTitle(livebattle_id);
+    const flashcards = useCards(livebattle_id);
     const [rankItems, setRankItems] = useState([]);
     const rankItemsRef = useRef([]);
     rankItemsRef.current = rankItems; // always holds the latest leaderboard
