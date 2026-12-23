@@ -109,7 +109,6 @@ function StudySet() {
     const isMe = (name) =>
         !!currentUser && !!name && name.toLowerCase() === currentUser.toLowerCase();
 
-    const myPlace = rankItems.find((item) => isMe(item.name));
     const jumpToCard = (i) => {
         setCardIndex(i);
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -144,21 +143,6 @@ function StudySet() {
                     {flashcards.length > 0 ? (
                         <>
                             <FlashcardCarousel cards={flashcards} index={Math.min(cardIndex, flashcards.length - 1)} onIndexChange={setCardIndex} />
-
-                            <div className="ss-tiles">
-                                <div className="ss-tile ss-tile--lime">
-                                    <span className="ss-tile__num">{flashcards.length}</span>
-                                    <span className="ss-tile__label">Cards in this set</span>
-                                </div>
-                                <div className="ss-tile ss-tile--pink">
-                                    <span className="ss-tile__num">{rankItems.length}</span>
-                                    <span className="ss-tile__label">Players on the leaderboard</span>
-                                </div>
-                                <div className="ss-tile ss-tile--orange">
-                                    <span className="ss-tile__num">{myPlace ? `#${myPlace.rank}` : '-'}</span>
-                                    <span className="ss-tile__label">{myPlace ? `Your rank (${myPlace.score} wins)` : 'Win a battle to get ranked'}</span>
-                                </div>
-                            </div>
 
                             <h2 className="ss-all__title">All cards</h2>
                             <div className="ss-all">
